@@ -8,13 +8,20 @@ import json
 import logging
 from contextlib import asynccontextmanager
 from email import policy
+from typing import Annotated
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel, StrictInt, StringConstraints
 
-from . import ledger, llmconfig, orchestrator, secrets
+from . import ledger, llmconfig, orchestrator, rules, secrets
 from .config import settings
+from .math.confidence import confidence
+from .math.states import Obs
+from .pipeline.common import active_claims, facts_with_evidence
+from .pipeline.compare import WatchSuggestion, claim_observations, observation_state, watch_suggestion
+from .pipeline.intake import MATERIALITY, NUMERIC, SINGLE, FieldName, normalise_value
 from .util import canonical_json, now_iso, sha256_hex, ulid
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -25,6 +32,40 @@ log = logging.getLogger("assay.api")
 
 ALLOWED = {".eml", ".pdf", ".xlsx", ".csv", ".txt"}
 MAX_BYTES = 10 * 1024 * 1024
+ClaimValue = Annotated[str, StringConstraints(min_length=1, max_length=1000)] | StrictInt
+SourceNote = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+
+
+class BrokerAnswer(BaseModel):
+    field: FieldName
+    value: ClaimValue
+    note: SourceNote | None = None
+    fact_id: str | None = None
+
+
+class WatchTestDelivery(BaseModel):
+    field: FieldName
+    new_value: ClaimValue
+    source_note: SourceNote
+
+
+class WatchTestResult(BaseModel):
+    watch_event_id: str
+    suggestion: WatchSuggestion | None
+
+
+def _claim_value(field: FieldName, value: str | int) -> str:
+    text = str(value).strip()
+    if not text:
+        raise HTTPException(422, f"{field} must have a value")
+    if field not in NUMERIC:
+        return normalise_value(field, text)
+    if not text.isascii() or not text.isdecimal() or int(text) < 1:
+        raise HTTPException(422, f"{field} must be a positive whole number")
+    number = int(text)
+    if field == "headcount" and number > max(band["max_lives"] for band in rules.rates()["size_band"]):
+        raise HTTPException(422, "Headcount exceeds the largest supported rating band")
+    return str(number)
 
 
 def _load_pipeline() -> None:
@@ -152,6 +193,94 @@ def get_submission(sid: str):
     return v
 
 
+@app.post("/api/submissions/{sid}/answer", status_code=202)
+async def post_answer(sid: str, answer: BrokerAnswer, request: Request) -> dict[str, str | int]:
+    value = _claim_value(answer.field, answer.value)
+    conn = ledger.db()
+    with ledger.tx(conn):
+        sub = conn.execute("SELECT revision FROM submissions WHERE id=?", (sid,)).fetchone()
+        if sub is None:
+            raise HTTPException(404, "No such submission")
+        if ledger.step_rows(conn, sid)["issue"]["status"] != "done":
+            raise HTTPException(409, "Wait for the submission to finish before recording an answer")
+
+        claims = [row["id"] for row in active_claims(conn, sid) if row["field"] == answer.field]
+        target = None
+        if answer.fact_id is not None:
+            row = conn.execute("SELECT claim_id FROM facts WHERE id=?", (answer.fact_id,)).fetchone()
+            if row is None or row["claim_id"] not in claims:
+                raise HTTPException(422, "fact_id must identify a current fact for this field and submission")
+            target = row["claim_id"]
+
+        revision = sub["revision"] + 1
+        count = conn.execute("SELECT COUNT(*) FROM claims WHERE submission_id=?", (sid,)).fetchone()[0]
+        claim_id = f"{sid}:c{count + 1}"
+        provenance = {"source": "broker_answer", "quote": answer.value, "answered_at": now_iso(),
+                      "revision": revision, "fact_id": answer.fact_id, "note": answer.note,
+                      "replaces_claim_ids": claims if answer.field in SINGLE else ([target] if target else [])}
+        conn.execute("INSERT INTO claims VALUES (?,?,?,?,?,?,NULL)",
+                     (claim_id, sid, answer.field, value, MATERIALITY.get(answer.field, 1), canonical_json(provenance)))
+        conn.execute("UPDATE submissions SET revision=?, status='running' WHERE id=?", (revision, sid))
+        steps = ledger.STEPS[ledger.STEPS.index("verify"):]
+        conn.executemany("UPDATE steps SET status='pending', started_at=NULL, finished_at=NULL, error=NULL, "
+                         "output_json=NULL WHERE submission_id=? AND name=?", [(sid, step) for step in steps])
+        event = {"claim_id": claim_id, "field": answer.field, "value": value, "revision": revision,
+                 "provenance": provenance}
+        ledger.append_entry(conn, sid, "broker_answer", event)
+        ledger.emit(conn, sid, "broker_answer", None, event)
+
+    llmconfig.bind(sid, llmconfig.from_headers(request.headers))
+    orchestrator.worker.enqueue(sid)
+    return {"submission_id": sid, "revision": revision, "claim_id": claim_id, "status": "running"}
+
+
+@app.post("/api/submissions/{sid}/watch/test")
+def post_watch_test(sid: str, delivery: WatchTestDelivery) -> WatchTestResult:
+    value = _claim_value(delivery.field, delivery.new_value)
+    conn = ledger.db()
+    with ledger.tx(conn):
+        sub = conn.execute("SELECT revision FROM submissions WHERE id=?", (sid,)).fetchone()
+        if sub is None:
+            raise HTTPException(404, "No such submission")
+        quote = conn.execute("SELECT quote_id, premium_inr FROM quotes "
+                             "WHERE submission_id=? AND revision=? AND outcome='quote'",
+                             (sid, sub["revision"])).fetchone()
+        if quote is None or not quote["premium_inr"]:
+            raise HTTPException(409, "A priced quote is required for a watcher preview")
+        facts = facts_with_evidence(conn, sid)
+        targets = [fact for fact in facts if fact["field"] == delivery.field]
+        if len(targets) != 1:
+            raise HTTPException(422, "field must identify exactly one current fact")
+        target = targets[0]
+        g = rules.guidelines()
+        weight = g["source_weights"]["crustdata"]
+        at = now_iso()
+        obs = Obs(f"watch_{ulid()}", "watcher_test", value, at, confidence(weight, at, g["half_life_days"]))
+        previous = claim_observations(conn, target["claim_id"])
+        new_state, rule, _ = observation_state(delivery.field, target["claimed_value"],
+                                               [o for o in previous if o.source != "crustdata"] + [obs], g)
+        endpoint = f"/api/submissions/{sid}/watch/test"
+        field_path = "headcount.total" if delivery.field == "headcount" else delivery.field
+        snapshot = sha256_hex(canonical_json(delivery.model_dump()))
+        observation = {"id": obs.id, "source": obs.source, "endpoint": endpoint, "field_path": field_path,
+                       "value": value, "raw_value": delivery.new_value, "fetched_at": at,
+                       "weight": weight, "confidence": obs.confidence,
+                       "snapshot_hash": snapshot, "support_quote": delivery.source_note}
+        conn.execute("INSERT INTO observations VALUES (?,?,?,?,?,?,?,?,?,?,?,NULL)",
+                     (obs.id, target["claim_id"], obs.source, endpoint, field_path, value, at,
+                      weight, obs.confidence, snapshot, delivery.source_note))
+        si = ledger.step_output(conn, sid, "price")["sum_insured"]
+        suggestion = watch_suggestion(facts, target, obs, new_state, quote["premium_inr"], si, g)
+        result = WatchTestResult(watch_event_id=obs.id, suggestion=suggestion)
+        event = {**result.model_dump(), "quote_id": quote["quote_id"], "revision": sub["revision"],
+                 "field": delivery.field, "fact_id": target["fact_id"], "observation": observation,
+                 "old_state": target["state"], "new_state": new_state, "rule": rule}
+        conn.execute("INSERT INTO watch_events VALUES (?,?,?)", (obs.id, sid, canonical_json(event)))
+        ledger.append_entry(conn, sid, "watch_event", event)
+        ledger.emit(conn, sid, "watch_event", None, event)
+    return result
+
+
 @app.post("/api/submissions/{sid}/resume")
 async def resume(sid: str, request: Request):
     conn = ledger.db()
@@ -244,7 +373,7 @@ def audit_export(sid: str):
         raise HTTPException(404, "No such submission")
     entries = ledger.chain(conn, sid)
     chain_result = ledger.verify_chain(entries, sid)
-    rec = conn.execute("SELECT * FROM records WHERE submission_id=?", (sid,)).fetchone()
+    rec = conn.execute("SELECT * FROM records WHERE submission_id=? ORDER BY revision DESC LIMIT 1", (sid,)).fetchone()
     sig_result = signing.verify_record(rec["record_json"], rec["signature_b64"]) if rec else None
     return {"submission_id": sid, "chain": entries, "chain_verify": chain_result,
             "record": {"record_id": rec["id"], "sha256": rec["sha256"], "signature_b64": rec["signature_b64"],

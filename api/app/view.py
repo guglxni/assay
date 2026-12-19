@@ -6,13 +6,14 @@ import json
 import sqlite3
 
 from . import ledger
-from .pipeline.common import facts_with_evidence
+from .pipeline.common import active_claims, facts_with_evidence, reviewed_intake
 
 
 def list_view(conn: sqlite3.Connection) -> list[dict]:
     rows = conn.execute(
         """SELECT s.id AS submission_id, s.status, s.applicant_name, s.received_at, q.outcome, q.premium_inr,
                   q.quote_id FROM submissions s LEFT JOIN quotes q ON q.submission_id = s.id
+                  AND q.superseded_by IS NULL
            ORDER BY s.received_at DESC LIMIT 200"""
     ).fetchall()
     out = []
@@ -43,25 +44,29 @@ def submission_view(conn: sqlite3.Connection, sid: str) -> dict | None:
     claims = [{"claim_id": r["id"], "field": r["field"], "claimed": r["claimed_value"], "material": r["material"],
                "provenance": json.loads(r["provenance_json"]), "contradicts_claim_id": r["contradicts_claim_id"]}
               for r in conn.execute("SELECT * FROM claims WHERE submission_id=? ORDER BY rowid", (sid,)).fetchall()]
+    active_terms = {r["id"] for r in active_claims(conn, sid) if r["field"] in ("sum_insured", "start_date")}
     facts = facts_with_evidence(conn, sid)
     for f in facts:
         f["observations"] = [dict(o) for o in conn.execute(
             "SELECT id, source, endpoint, field_path, value, fetched_at, weight, confidence, snapshot_hash, "
-            "support_quote, url FROM observations WHERE claim_id=? ORDER BY confidence DESC",
+            "support_quote, url FROM observations WHERE claim_id=? AND source!='watcher_test' ORDER BY confidence DESC",
             (f["claim_id"],)).fetchall()]
-    q = conn.execute("SELECT * FROM quotes WHERE submission_id=?", (sid,)).fetchone()
-    rec = conn.execute("SELECT id, sha256, signature_b64, issued_at FROM records WHERE submission_id=?",
-                       (sid,)).fetchone()
-    intake = ledger.step_output(conn, sid, "intake")
+    q = conn.execute("SELECT * FROM quotes WHERE submission_id=? AND superseded_by IS NULL", (sid,)).fetchone()
+    rec = conn.execute("SELECT id FROM records WHERE submission_id=? AND revision=?",
+                       (sid, q["revision"])).fetchone() if q else None
+    intake = reviewed_intake(conn, sid, ledger.step_output(conn, sid, "intake"))
     decide = ledger.step_output(conn, sid, "decide")
     price = ledger.step_output(conn, sid, "price")
     issue = ledger.step_output(conn, sid, "issue")
     credits = conn.execute("SELECT COALESCE(SUM(credits),0) AS c FROM credit_log").fetchone()["c"]
     return {
-        "submission_id": sid, "status": sub["status"], "received_at": sub["received_at"],
+        "submission_id": sid, "status": sub["status"], "received_at": sub["received_at"], "revision": sub["revision"],
         "applicant_name": sub["applicant_name"], "files": json.loads(sub["raw_files_json"]), "steps": steps,
         "company": company, "claims": claims, "facts": facts,
-        "terms": [c for c in claims if c["field"] in ("sum_insured", "start_date")],
+        "answers": [c for c in claims if c["provenance"].get("source") == "broker_answer"],
+        "watch_events": [json.loads(r["payload_json"]) for r in conn.execute(
+            "SELECT payload_json FROM watch_events WHERE submission_id=? ORDER BY rowid", (sid,))],
+        "terms": [c for c in claims if c["claim_id"] in active_terms],
         "contradictions": intake.get("contradictions", []), "missing": intake.get("missing", []),
         "security_notes": intake.get("security_notes", []), "census": intake.get("census"),
         "score": (ledger.step_output(conn, sid, "compare") or {}).get("score"),
@@ -69,6 +74,7 @@ def submission_view(conn: sqlite3.Connection, sid: str) -> dict | None:
         "decision": {"outcome": decide.get("outcome"), "rules_fired": decide.get("rules_fired", []),
                      "question": decide.get("question"), "reasons": []} if decide else None,
         "artifacts": {"quote_id": q["quote_id"] if q else None, "quote_letter_md": q["letter_md"] if q else None,
+                      "revision": q["revision"] if q else None,
                       "broker_email_draft": q["broker_email_md"] if q else None,
                       "record_id": rec["id"] if rec else None, "writer": issue.get("writer")},
         "llm_calls": [dict(r) for r in conn.execute(

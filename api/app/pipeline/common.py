@@ -6,7 +6,27 @@ import json
 import sqlite3
 
 
+def active_claims(conn: sqlite3.Connection, sid: str) -> list[sqlite3.Row]:
+    rows = conn.execute("SELECT * FROM claims WHERE submission_id=? ORDER BY rowid", (sid,)).fetchall()
+    replaced = {claim_id for row in rows
+                for claim_id in json.loads(row["provenance_json"]).get("replaces_claim_ids", [])}
+    return [row for row in rows if row["id"] not in replaced]
+
+
+def reviewed_intake(conn: sqlite3.Connection, sid: str, intake: dict) -> dict:
+    answered = {row["field"] for row in conn.execute(
+        "SELECT field FROM claims WHERE submission_id=? AND json_extract(provenance_json, '$.source')='broker_answer'",
+        (sid,),
+    )}
+    return {
+        **intake,
+        "contradictions": [c for c in intake.get("contradictions", []) if c["field"] not in answered],
+        "missing": [field for field in intake.get("missing", []) if field not in answered],
+    }
+
+
 def facts_with_evidence(conn: sqlite3.Connection, sid: str) -> list[dict]:
+    active = {row["id"] for row in active_claims(conn, sid)}
     rows = conn.execute(
         """SELECT f.id AS fact_id, f.state, f.rule, f.confidence, f.override_json, c.id AS claim_id, c.field,
                   c.claimed_value, c.material, c.provenance_json, c.contradicts_claim_id,
@@ -17,6 +37,8 @@ def facts_with_evidence(conn: sqlite3.Connection, sid: str) -> list[dict]:
            WHERE c.submission_id = ? ORDER BY c.rowid""", (sid,)).fetchall()
     out = []
     for r in rows:
+        if r["claim_id"] not in active:
+            continue
         d = dict(r)
         d["provenance"] = json.loads(d.pop("provenance_json"))
         ov = json.loads(d["override_json"]) if d.get("override_json") else None
@@ -34,5 +56,4 @@ def evidence(f: dict) -> dict:
 
 
 def claim_values(conn: sqlite3.Connection, sid: str, field: str) -> list[str]:
-    return [r["claimed_value"] for r in conn.execute(
-        "SELECT claimed_value FROM claims WHERE submission_id=? AND field=?", (sid, field)).fetchall()]
+    return [row["claimed_value"] for row in active_claims(conn, sid) if row["field"] == field]

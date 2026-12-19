@@ -1,9 +1,8 @@
-"""Issue: quote letter, broker draft and the signed decision record. Never twice.
+"""Issue the quote letter, broker draft and signed decision record once per revision.
 
 The LLM writes the words from fact ids only; any sentence without a fact id
 is dropped before issue. If the LLM is unavailable, a plain template is used
-and the record says so. quotes.submission_id and records.submission_id are
-unique, so a second issue fails at the database and the existing one is kept.
+and the record says so.
 """
 
 from __future__ import annotations
@@ -93,8 +92,14 @@ def _letter_md(outcome: str, company: str, body: str, ws: dict | None, quote_id:
 @step("issue")
 async def issue(ctx: StepContext) -> dict:
     conn, sid = ctx.conn, ctx.submission_id
-    existing = conn.execute("SELECT quote_id FROM quotes WHERE submission_id=?", (sid,)).fetchone()
     sub = conn.execute("SELECT * FROM submissions WHERE id=?", (sid,)).fetchone()
+    revision = sub["revision"]
+    existing = conn.execute(
+        "SELECT q.quote_id, q.outcome, r.id AS record_id FROM quotes q JOIN records r USING (submission_id, revision) "
+        "WHERE q.submission_id=? AND q.revision=?", (sid, revision),
+    ).fetchone()
+    if existing:
+        return {"summary": f"Already issued as {existing['quote_id']}", **dict(existing)}
     decision, price_out, resolve_out, intake = (ctx.output("decide"), ctx.output("price"), ctx.output("resolve"),
                                                 ctx.output("intake"))
     outcome, ws = decision["outcome"], price_out.get("worksheet")
@@ -103,7 +108,10 @@ async def issue(ctx: StepContext) -> dict:
                                (resolve_out.get("company_id"),)).fetchone()
     company = (company_row["name"] if company_row else None) or sub["applicant_name"] or "the applicant"
     premium = ws["premium_inr"] if ws and outcome == "quote" else None
-    quote_id = existing["quote_id"] if existing else "q_" + sha256_hex(sub["idempotency_key"])[:16]
+    key = sub["idempotency_key"]
+    quote_id = f"q_{sha256_hex(key)[:16]}"
+    if revision:
+        quote_id += f"_{revision}"
 
     valid = {_short(f["fact_id"]) for f in facts}
     writer, dropped_total, llm_meta = "llm", 0, None
@@ -143,7 +151,7 @@ async def issue(ctx: StepContext) -> dict:
     issued_at = now_iso()
     rec_id = f"rec_{ulid()}"
     record = {
-        "record_id": rec_id, "submission_id": sid, "quote_id": quote_id, "idempotency_key": sub["idempotency_key"],
+        "record_id": rec_id, "submission_id": sid, "quote_id": quote_id, "idempotency_key": key, "revision": revision,
         "company_id": resolve_out.get("company_id"), "resolution_method": resolve_out.get("method"),
         "facts": [{k: f.get(k) for k in ("fact_id", "field", "claimed_value", "state", "rule", "confidence",
                                          "observed", "source", "endpoint", "field_path", "fetched_at",
@@ -162,17 +170,21 @@ async def issue(ctx: StepContext) -> dict:
     cj, digest, sig = signing.sign_record(record)
     status = {"quote": "quoted", "refer": "referred", "decline": "declined"}[outcome]
 
-    def write(c: sqlite3.Connection):
-        try:
-            c.execute("INSERT INTO quotes VALUES (?,?,?,?,?,?,?,?,?,?)",
-                      (sid, quote_id, outcome, json.dumps(ws), premium, record["rates_version"],
-                       record["guidelines_version"], letter, email_md, json.dumps(decision.get("question"))))
-            c.execute("INSERT INTO records VALUES (?,?,?,?,?,?)", (rec_id, sid, cj, digest, sig, issued_at))
-        except sqlite3.IntegrityError:
-            return  # already issued: unique keys keep the first quote and record
+    def write(c: sqlite3.Connection) -> None:
+        c.execute(
+            "INSERT INTO quotes (submission_id, quote_id, outcome, worksheet_json, premium_inr, rates_version, "
+            "guidelines_version, letter_md, broker_email_md, question_json, revision) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (sid, quote_id, outcome, json.dumps(ws), premium, record["rates_version"],
+             record["guidelines_version"], letter, email_md, json.dumps(decision.get("question")), revision),
+        )
+        c.execute("INSERT INTO records VALUES (?,?,?,?,?,?)", (rec_id, sid, cj, digest, sig, issued_at))
+        if revision:
+            c.execute("UPDATE quotes SET superseded_by=? WHERE submission_id=? AND revision=?",
+                      (quote_id, sid, revision - 1))
         c.execute("UPDATE submissions SET status=? WHERE id=?", (status, sid))
         ledger.append_entry(c, sid, "record", {"record_id": rec_id, "sha256": digest, "signature": sig})
-        ledger.emit(c, sid, "issued", "issue", {"quote_id": quote_id, "record_id": rec_id, "outcome": outcome})
+        ledger.emit(c, sid, "issued", "issue", {"quote_id": quote_id, "record_id": rec_id, "outcome": outcome,
+                                                "revision": revision})
 
     ctx.write(write)
     return {"summary": f"{outcome.title()} issued as {quote_id}", "quote_id": quote_id, "record_id": rec_id,

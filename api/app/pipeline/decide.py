@@ -10,7 +10,7 @@ from .. import rules
 from ..math.claimscore import scores
 from ..math.pricing import industry_key, one_question
 from ..orchestrator import StepContext, step
-from .common import evidence, facts_with_evidence
+from .common import evidence, facts_with_evidence, reviewed_intake
 from .price import fact_inputs, sum_insured
 
 MATERIAL_FIELDS = {"headcount", "office", "office_count", "industry"}
@@ -62,7 +62,8 @@ def decide_rules(facts: list[dict], resolved: bool, intake: dict, worksheet: dic
 async def decide(ctx: StepContext) -> dict:
     g, r = rules.guidelines(), rules.rates()
     facts = facts_with_evidence(ctx.conn, ctx.submission_id)
-    intake, resolve_out, price_out = ctx.output("intake"), ctx.output("resolve"), ctx.output("price")
+    intake = reviewed_intake(ctx.conn, ctx.submission_id, ctx.output("intake"))
+    resolve_out, price_out = ctx.output("resolve"), ctx.output("price")
     resolved = bool(resolve_out.get("company_id"))
     ws = price_out.get("worksheet")
     fired = decide_rules(facts, resolved, intake, ws, g)

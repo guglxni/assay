@@ -21,23 +21,53 @@ Full ledger view:
 {
   "submission_id": "sub_...",
   "status": "issued",
+  "revision": 0,
   "steps": [{ "name": "intake", "status": "done", "started_at": "...", "finished_at": "...", "error": null }],
   "company": { "crustdata_company_id": 123, "name": "...", "primary_domain": "...", "resolution": { "method": "identify_domain", "confidence": 1.0, "merge_log": [] } },
   "claims": [{ "claim_id": "c1", "field": "headcount", "claimed": 120, "provenance": { "file": "proposal.pdf", "page": 1, "quote": "Total employees: 120" } }],
+  "answers": [],
+  "watch_events": [],
   "facts": [{ "fact_id": "f1", "claim_id": "c1", "state": "verified", "rule": 4, "confidence": 0.86, "observations": [ { "source": "crustdata", "endpoint": "/company/enrich", "field_path": "headcount.total", "value": 142, "fetched_at": "...", "snapshot_hash": "sha256:..." } ] }],
   "score": { "verified": 14, "total": 17, "materiality_weighted": 0.82 },
   "worksheet": { "rows": [{ "factor": "lives", "value": 120, "fact_id": "f1" }], "premium_inr": 1066500, "illustrative": true },
   "decision": { "outcome": "refer", "reasons": [{ "text": "...", "fact_ids": ["f3"] }], "question": { "text": "...", "fact_id": "f3", "delta_premium_inr": 54000 } },
-  "artifacts": { "quote_letter_md": "...", "broker_email_draft": "...", "record_id": "rec_..." },
+  "artifacts": { "revision": 0, "quote_id": "q_...", "quote_letter_md": "...", "broker_email_draft": "...", "record_id": "rec_..." },
   "credits_used": 23.0
 }
 ```
 
+`claims` includes the original claims and all subsequent answers. `answers` lists the broker-sourced claims with their provenance. `watch_events` lists test deliveries with observation provenance and any suggestion. While a revision runs, `artifacts` still points to the most recently issued revision.
+
 ### GET /api/submissions/{id}/events
-Server-Sent Events. Event types: `step_started`, `claim_added`, `observation_added`, `fact_state`, `step_done`, `step_error`, `decision`, `issued`. Each `data` is JSON with `submission_id`, `step`, and a payload. The client reconnects with `Last-Event-ID`; the server replays from the ledger.
+Server-Sent Events. Event types include `step_started`, `claim_added`, `observation_added`, `fact_state`, `step_done`, `step_error`, `decision`, `issued`, `broker_answer` and `watch_event`. Each `data` is JSON with `submission_id`, `step`, and a payload. The client reconnects with `Last-Event-ID` for replay.
 
 ### POST /api/submissions/{id}/answer
-Body `{ "fact_id": "f3", "answer": "Third office is in Nagpur, 22 staff" }`. Adds a broker-sourced claim, re-runs from verify. Returns the new decision. (Should, not must.)
+
+```json
+{ "field": "headcount", "value": "120", "note": "Confirmed cover count", "fact_id": "sub_...:f3" }
+```
+
+`note` and `fact_id` are optional. When supplied, `fact_id` must identify a current fact for the field and submission. The answer becomes the current claim for a single-value field such as headcount. For a repeatable field such as office, it corrects the selected fact or adds another claim when no fact is selected. Verification still requires an independent source.
+
+The submission must have finished its current run. A successful request records the answer, emits `broker_answer`, and queues a new revision starting at verify. Send the usual BYOK headers if needed. The response is HTTP 202.
+
+```json
+{ "submission_id": "sub_...", "revision": 1, "claim_id": "sub_...:c12", "status": "running" }
+```
+
+Read the new decision in the submission view after `issued`. The new revision receives a new quote ID and supersedes the previous quote. Prior signed records are available by record ID. The endpoint returns 404 for an unknown submission, 409 while a run is unfinished, or 422 for an invalid field value or fact ID.
+
+### POST /api/submissions/{id}/watch/test
+
+```json
+{ "field": "headcount", "new_value": 180, "source_note": "Test delivery from watcher" }
+```
+
+Simulates a Crustdata observation for a field that identifies one current fact on a priced quote. Assay saves the observation as `watcher_test`, recomputes the fact state against the quoted claim, and estimates the illustrative annual premium if the new value is confirmed.
+
+The response is HTTP 200 with `watch_event_id` and `suggestion`. When the absolute premium change exceeds 5 percent of the issued premium, `suggestion` contains `fact`, `old_state`, `new_state`, `old_premium`, `new_premium`, signed `delta_pct` (100 × premium change divided by issued premium) and `suggestion_text`. Otherwise `suggestion` is null. Each delivery emits `watch_event` and leaves the issued quote in effect.
+
+The endpoint returns 404 for an unknown submission, 409 when the current revision has no priced quote, or 422 for an invalid value or a field that does not identify one current fact.
 
 ### POST /api/submissions/{id}/resume
 Forces the orchestrator to pick up unfinished steps (used in the crash demo; resume also runs on boot).
