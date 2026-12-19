@@ -80,9 +80,13 @@ def sandbox(transport=None):
     t2 = crustdata.transport_override.set(sb.transport)
     t3 = llm.acompletion_override.set(fake_acompletion_factory())
     t4 = faults.override.set(frozenset())
+    from .pipeline import fallback
+
+    t5 = fallback.enabled.set(False)  # chaos cases never touch the open web
     try:
         yield sb
     finally:
+        fallback.enabled.reset(t5)
         faults.override.reset(t4)
         llm.acompletion_override.reset(t3)
         crustdata.transport_override.reset(t2)
