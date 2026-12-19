@@ -73,9 +73,10 @@ def observe_crustdata(field: str, claimed: str, variants: list[str], cd: dict) -
         from rapidfuzz import fuzz
 
         for p in _people(cd):
-            nm = p.get("name") or " ".join(filter(None, [p.get("first_name"), p.get("last_name")]))
+            nm = (p.get("basic_profile") or {}).get("name") or p.get("name") or " ".join(
+                filter(None, [p.get("first_name"), p.get("last_name")]))
             if nm and fuzz.token_set_ratio(nm.lower(), claimed.lower()) >= 90:
-                return nm, "people"
+                return nm, "people.basic_profile.name"
         return None, None
     return None, None
 

@@ -38,3 +38,10 @@ The ContextCon Build rules allow open source libraries if you disclose what you 
 - Crustdata API (company identify, enrich, person search, web search, watcher)
 - GLEIF LEI data via api.gleif.org (CC0), legal name and registered city fallback
 - An LLM chosen by the user through LiteLLM (bring your own key); the model used for the demo is named in the README's "Models and tools"
+
+## Development tools (not shipped)
+
+| Tool | Source | Use |
+| --- | --- | --- |
+| Crustdata CLI v0.2.21 | https://docs.crustdata.com/for-agents/cli | Exploring real responses to build fixtures in api/tests/fixtures |
+| Groq (free tier) via LiteLLM | https://console.groq.com | Demo server-default LLM, `groq/openai/gpt-oss-120b`; users can bring any LiteLLM model |

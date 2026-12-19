@@ -1,0 +1,226 @@
+{
+ "total_count": 13,
+ "companies": [
+  {
+   "crustdata_company_id": 1135896,
+   "basic_info": {
+    "name": "Dexters Logistics Pvt. Ltd.",
+    "primary_domain": "dexters.co.in",
+    "year_founded": 2010
+   },
+   "headcount": {
+    "total": 141
+   },
+   "locations": {
+    "city": "Pune"
+   },
+   "taxonomy": {
+    "professional_network_industry": "Transportation, Logistics, Supply Chain and Storage"
+   }
+  },
+  {
+   "crustdata_company_id": 1275356,
+   "basic_info": {
+    "name": "MRC Transolutions Pvt. Ltd.",
+    "primary_domain": "mrcindia.com",
+    "year_founded": 1971
+   },
+   "headcount": {
+    "total": 88
+   },
+   "locations": {
+    "city": "Pune"
+   },
+   "taxonomy": {
+    "professional_network_industry": "Transportation, Logistics, Supply Chain and Storage"
+   }
+  },
+  {
+   "crustdata_company_id": 1909162,
+   "basic_info": {
+    "name": "Chamadia Group",
+    "primary_domain": "chamadiagroup.com",
+    "year_founded": 1977
+   },
+   "headcount": {
+    "total": 110
+   },
+   "locations": {
+    "city": "Pune"
+   },
+   "taxonomy": {
+    "professional_network_industry": "Transportation, Logistics, Supply Chain and Storage"
+   }
+  },
+  {
+   "crustdata_company_id": 1953025,
+   "basic_info": {
+    "name": "KSH Distriparks",
+    "primary_domain": "kshdistriparks.com",
+    "year_founded": 2000
+   },
+   "headcount": {
+    "total": 123
+   },
+   "locations": {
+    "city": "Pune"
+   },
+   "taxonomy": {
+    "professional_network_industry": "Transportation, Logistics, Supply Chain and Storage"
+   }
+  },
+  {
+   "crustdata_company_id": 2038737,
+   "basic_info": {
+    "name": "Unique Air Express - International Courier and Logistics",
+    "primary_domain": "uniqueairexpress.com",
+    "year_founded": 1998
+   },
+   "headcount": {
+    "total": 131
+   },
+   "locations": {
+    "city": "Pune"
+   },
+   "taxonomy": {
+    "professional_network_industry": "Transportation, Logistics, Supply Chain and Storage"
+   }
+  },
+  {
+   "crustdata_company_id": 2072225,
+   "basic_info": {
+    "name": "MASS EXPRESS CARGO PVT. LTD.",
+    "primary_domain": "meccargo.com",
+    "year_founded": 2012
+   },
+   "headcount": {
+    "total": 192
+   },
+   "locations": {
+    "city": "Pune"
+   },
+   "taxonomy": {
+    "professional_network_industry": "Transportation, Logistics, Supply Chain and Storage"
+   }
+  },
+  {
+   "crustdata_company_id": 3252844,
+   "basic_info": {
+    "name": "VTC 3PL Services Limited.",
+    "primary_domain": "vtc3pl.com",
+    "year_founded": 1983
+   },
+   "headcount": {
+    "total": 119
+   },
+   "locations": {
+    "city": "Pune"
+   },
+   "taxonomy": {
+    "professional_network_industry": "Transportation, Logistics, Supply Chain and Storage"
+   }
+  },
+  {
+   "crustdata_company_id": 3454254,
+   "basic_info": {
+    "name": "LogicMo Systems Private Limited",
+    "primary_domain": "logicmo.com",
+    "year_founded": null
+   },
+   "headcount": {
+    "total": 218
+   },
+   "locations": {
+    "city": "Pune"
+   },
+   "taxonomy": {
+    "professional_network_industry": "Truck Transportation"
+   }
+  },
+  {
+   "crustdata_company_id": 6560995,
+   "basic_info": {
+    "name": "Dynamic Logistics",
+    "primary_domain": "dynamiclogistics.com",
+    "year_founded": 1983
+   },
+   "headcount": {
+    "total": 136
+   },
+   "locations": {
+    "city": "Pune"
+   },
+   "taxonomy": {
+    "professional_network_industry": "Transportation, Logistics, Supply Chain and Storage"
+   }
+  },
+  {
+   "crustdata_company_id": 6797296,
+   "basic_info": {
+    "name": "VODAFONE GLOBAL SERVICES PRIVATE LIMITED",
+    "primary_domain": "",
+    "year_founded": null
+   },
+   "headcount": {
+    "total": 113
+   },
+   "locations": {
+    "city": "PUNE"
+   },
+   "taxonomy": {
+    "professional_network_industry": "Truck Transportation"
+   }
+  },
+  {
+   "crustdata_company_id": 6805393,
+   "basic_info": {
+    "name": "CMA CGM AGENCIES (INDIA) PRIVATE LIMITED",
+    "primary_domain": "",
+    "year_founded": null
+   },
+   "headcount": {
+    "total": 211
+   },
+   "locations": {
+    "city": "Pune"
+   },
+   "taxonomy": {
+    "professional_network_industry": "Truck Transportation"
+   }
+  },
+  {
+   "crustdata_company_id": 7076254,
+   "basic_info": {
+    "name": "Busybees Logistics Solutions Pvt Ltd.",
+    "primary_domain": "",
+    "year_founded": null
+   },
+   "headcount": {
+    "total": 225
+   },
+   "locations": {
+    "city": "Pune"
+   },
+   "taxonomy": {
+    "professional_network_industry": "Freight and Package Transportation"
+   }
+  },
+  {
+   "crustdata_company_id": 7247211,
+   "basic_info": {
+    "name": "Kuehene+Nagel Private LimitedLimited",
+    "primary_domain": "onlinecareer360.us",
+    "year_founded": null
+   },
+   "headcount": {
+    "total": 82
+   },
+   "locations": {
+    "city": "Pune"
+   },
+   "taxonomy": {
+    "professional_network_industry": "Transportation, Logistics, Supply Chain and Storage"
+   }
+  }
+ ]
+}

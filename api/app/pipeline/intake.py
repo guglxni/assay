@@ -102,6 +102,10 @@ async def _extract_prose(ctx: StepContext, doc: documents.Doc) -> tuple[list[dic
         for c in result.claims:
             if "<" in c.claimed_value and "REDACTED" in c.claimed_value.upper():
                 continue  # never a claim built from a redaction placeholder
+            if c.field in ("office", "legal_name", "trading_name", "director") and not any(
+                    ch.isalpha() for ch in c.claimed_value):
+                out.append({"dropped": True, "field": c.field, "reason": "value has no letters", "file": doc.name})
+                continue
             if not quote_in(c.quote, page.text):
                 out.append({"dropped": True, "field": c.field, "reason": "quote not found verbatim",
                             "file": doc.name})

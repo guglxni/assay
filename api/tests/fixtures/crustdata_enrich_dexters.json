@@ -1,0 +1,78 @@
+[
+ {
+  "matched_on": "1135896",
+  "match_type": "crustdata_company_id",
+  "matches": [
+   {
+    "confidence_score": 1.0,
+    "company_data": {
+     "crustdata_company_id": 1135896,
+     "basic_info": {
+      "name": "Dexters Logistics Pvt. Ltd.",
+      "primary_domain": "dexters.co.in",
+      "all_domains": [
+       "dexters.co.in"
+      ],
+      "year_founded": 2010,
+      "employee_count_range": "501-1000",
+      "company_type": "Privately Held"
+     },
+     "headcount": {
+      "total": 141
+     },
+     "locations": {
+      "country": "IND",
+      "headquarters": "Pune H.O, Ghorpuri Bazar, C D A (O), Dr.B.A. Chowk, N.W. College, Pune Cantt East, Pune New Bazar, Sachapir Street, Maharashtra, India",
+      "street_address": "Corporate Office: Bund Garden Road, Pune H.O, Ghorpuri Bazar, C D A (O), Dr.B.A. Chowk, N.W. College, Pune Cantt East, Pune New Bazar, Sachapir Street, Maharashtra",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "all_office_addresses": []
+     },
+     "taxonomy": {
+      "professional_network_industry": "Transportation, Logistics, Supply Chain and Storage",
+      "professional_network_industries": [
+       "Transportation, Logistics, Supply Chain and Storage"
+      ]
+     },
+     "people": {
+      "decision_makers": [
+       {
+        "basic_profile": {
+         "name": "Dinesh Singh",
+         "current_title": "Chief Executive Officer"
+        }
+       },
+       {
+        "basic_profile": {
+         "name": "PAVAN SHUKLA",
+         "current_title": "Head of Operations"
+        }
+       },
+       {
+        "basic_profile": {
+         "name": "Vikas Khale",
+         "current_title": "Head of Sales Operations"
+        }
+       },
+       {
+        "basic_profile": {
+         "name": "Archana Upadhyay",
+         "current_title": "Executive Director"
+        }
+       }
+      ],
+      "founders": [],
+      "cxos": [
+       {
+        "basic_profile": {
+         "name": "Dinesh Singh",
+         "current_title": "Chief Executive Officer"
+        }
+       }
+      ]
+     }
+    }
+   }
+  ]
+ }
+]

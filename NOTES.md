@@ -20,6 +20,13 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 | 14:15 | PERSON redaction back on, with an allow-list of Indian cities and states plus the submission's own office cities (Presidio allow_list and a second check per hit) | Yes | Test: Rahul Sharma, Priya Nair and the broker signature redacted; Pune, Nagpur, Nashik, Aurangabad, Chakan and others kept; director name kept |
 | 14:15 | Re-checked MCP config with `claude mcp list` (earlier check had silently failed: no `timeout` on macOS) | Corrected | crustdata is configured but needs OAuth sign-in; codex mcp-server fails to connect, so Codex runs via `codex exec` |
 | | | | |
+| 13:30 | Crustdata CLI v0.2.21 installed for development exploration (MCP still needs OAuth); key from .env via `auth login --with-token` | Yes | App still calls REST through app/adapters/crustdata.py |
+| 13:31 | Indexed company search: Pune + logistics industries + headcount 80 to 250 | Yes | 13 results; picked Dexters Logistics Pvt. Ltd. (id 1135896, dexters.co.in, 141 staff, founded 2010). Identify by domain and by name both return it at 1.0 |
+| 13:32 | Real enrich response read | Doc mismatch | People names are under people.*[].basic_profile.name, not .name; director check fixed. locations.all_office_addresses is empty for Dexters, so only the Pune HQ verifies from Crustdata; other offices go to fallbacks |
+| 13:35 | Real Crustdata run of samples/pune-clean with the test LLM stand-in, fallbacks off (scripts/run_sample.py --fake-llm) | Yes | Resolved 1135896; headcount 120 vs 141 verified; Pune, name, domain, industry, founded verified; Mumbai, Nagpur unverifiable; S_m 0.71 so refer; Rs 10,82,300 illustrative |
+| 13:35 | Crustdata credits used in development so far | Log | search about 13.6, identify 0.6 (CLI) + 0.4 (run), enrich 2.0 (CLI) + 2.0 (run). Balance 15,184.41 |
+| 13:36 | Intake drops office, name and director values with no letters | Yes | A stand-in LLM split "Rs 3,00,000" into an office "00"; a real model could too |
+| 13:36 | Demo LLM: Groq `groq/openai/gpt-oss-120b` (free tier) as server default | Yes | LiteLLM reports supports_response_schema True for it (llama-3.3-70b is False, so it would use JSON mode plus repair) |
 | | | | |
 
 ## Approaches considered
