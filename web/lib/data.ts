@@ -1,11 +1,9 @@
 "use client";
 
 import useSWR from "swr";
-import { apiJson, apiPath, withDemo, ApiError, postJson } from "@/lib/api";
+import { apiJson, apiPath, withDemo, postJson } from "@/lib/api";
 import {
-  mockAnswer, mockAudit, mockChaos, mockCreate, mockHealth, mockList, mockPriorQuotes, mockRecord,
-  mockSubmission, mockVerify, mockWatch,
-} from "@/lib/mock";
+  mockChaos, mockCreate, mockHealth, mockList, } from "@/lib/mock";
 import type {
   AnswerResult, AuditExport, BrokerAnswer, ChaosResult, CreateSubmission, Health, Outcome, PriorQuote,
   RecordVerification, SignedRecord, Submission, SubmissionSummary, WatchDelivery, WatchResult,

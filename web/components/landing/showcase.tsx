@@ -497,7 +497,7 @@ export function DarkFooter() {
       <div className="mx-auto grid max-w-[1240px] gap-10 px-6 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-10">
         <div>
           <Logo className="text-white" />
-          <p className="mt-4 max-w-[22rem] text-[14px] leading-relaxed">Every company fact is fetched live from Crustdata and open sources. The broker documents in the examples are test files we wrote, so no real person's data is stored. Rates are illustrative, not an offer of insurance. Built for ContextCon Build, Bengaluru, 19 December 2026.</p>
+          <p className="mt-4 max-w-[22rem] text-[14px] leading-relaxed">Every company fact is fetched live from Crustdata and open sources. The broker documents in the examples are test files we wrote, so no real personal data is stored. Rates are illustrative, not an offer of insurance. Built for ContextCon Build, Bengaluru, 19 December 2026.</p>
         </div>
         <FooterCol title="Product" links={[["Workspace", "/dashboard"], ["New submission", "/new"], ["Verify a record", "/verify"], ["Failure tests", "/chaos"]]} />
         <FooterCol title="Evidence" links={[["Crustdata", "https://crustdata.com"], ["GLEIF", "https://www.gleif.org"], ["OpenSanctions (CC BY-NC)", "https://www.opensanctions.org"]]} />
