@@ -1,0 +1,27 @@
+# REUSED: open source and outside work used in this project
+
+The ContextCon Build rules allow open source libraries if you disclose what you reused. Update this file the moment you add a dependency.
+
+| Library or resource | Link | License | What we used it for |
+| --- | --- | --- | --- |
+| FastAPI | https://github.com/fastapi/fastapi | MIT | API and middleware |
+| Next.js | https://github.com/vercel/next.js | MIT | Frontend |
+| shadcn/ui | https://github.com/shadcn-ui/ui | MIT | UI components |
+| docling | https://github.com/docling-project/docling | MIT | Parsing PDFs, spreadsheets and emails |
+| crawl4ai | https://github.com/unclecode/crawl4ai | Apache-2.0 | Fetching company websites (add the attribution line its README asks for) |
+| httpx | https://github.com/encode/httpx | BSD-3-Clause | HTTP client |
+| tenacity | https://github.com/jd/tenacity | Apache-2.0 | Retries |
+| RapidFuzz | https://github.com/rapidfuzz/RapidFuzz | MIT | Name matching |
+| cryptography | https://github.com/pyca/cryptography | Apache-2.0 or BSD-3-Clause | Ed25519 signatures |
+| SearXNG (container, unmodified) | https://github.com/searxng/searxng | AGPL-3.0 | Self-hosted search fallback |
+| x402 (if used) | https://github.com/coinbase/x402 | see repo | Testnet premium payment |
+
+## Written before 11:00 AM
+
+- `docs/`: planning documents (allowed by the rules). No code.
+
+## Data and APIs
+
+- Crustdata API (company identify, enrich, person search, web search, watcher)
+- GLEIF LEI data (if used)
+- An Anthropic Claude model (named in the README's "Models and tools")

@@ -1,0 +1,35 @@
+# DEMO: 3-minute script, video plan, judge questions
+
+The judges first score every team from the demo video and repo (5:00 to 5:40 PM). The top 6 then demo live for 3 minutes plus 2 minutes of questions. Record the video at 4:30 using this same script.
+
+## Script (3:00)
+
+1. **0:00 to 0:20, the job.** "Underwriters spend hours checking what a business says about itself, and still miss a lot. Verisk estimates $10.9 billion of premium leakage over four years in commercial property and auto alone. Assay checks every claim in a submission against live company data, prices the policy and explains every number."
+2. **0:20 to 1:00, the handbook's request.** Read it aloud: "A Pune logistics company says it has 120 employees across three offices. Check that against public data, price the policy and give the reasons." Drop in the broker email, PDF and spreadsheet for group health cover. The run view ticks through the steps. Show the evidence board: one company resolved, headcount 120 claimed vs Crustdata's figure within tolerance, two of three offices verified, one could not be verified, each with source and fetch time. Point at "Verified N of M claims".
+3. **1:00 to 1:30, finished work.** Pricing tab: lives, illustrative base rate, industry and location factors, a 5% loading for the unverified office. Decision: quote. Open the quote letter (every sentence traceable) and the signed record; press Verify.
+4. **1:30 to 2:10, beyond the prepared case.** Run the contradictory submission: contradictions flagged, refer, and the one question with its premium effect, drafted to the broker. Then the failure tests page: run all eight, all pass, including the PDF with hidden instructions that changes nothing. Kill the worker mid-run and resume: same quote id.
+5. **2:10 to 2:40, an unseen company.** Ask a judge for any Indian company and a headcount. Type it in "Try a company". It resolves, verifies, and quotes or refers. If Crustdata lacks a field, the badge says "web-verified, lower confidence" or "Could not verify".
+6. **2:40 to 3:00, close.** "Submission to explained quote in about a minute, a few Crustdata credits each, and a person only when the answer changes the price. Next: member-list deduplication with Splink and continuous re-underwriting with Crustdata watchers."
+
+If something breaks live: say what should have happened, then show the next step (handbook advice).
+
+## Video plan (4:30 to 4:50)
+
+- Screen record at 1080p with system audio off and a voice-over, or narrate live.
+- One continuous take of steps 2 to 4 with the Pune and contradictory samples; then the chaos page.
+- Keep under about 3 minutes. Upload unlisted, open to anyone with the link, paste into the form.
+- Record a backup take immediately.
+
+## Judge questions to prepare
+
+| Question | Answer |
+| --- | --- |
+| Why trust Crustdata's headcount? | We do not treat it as truth. It is an observation with a tolerance band; a gap beyond it refers the case, it never silently overrides the broker. |
+| Are these real rates? | No, the rates are illustrative and labelled. An insurer swaps in its filed rate table; the verification and worksheet stay. |
+| What if the company is not in Crustdata? | Open fallbacks run; anything still unconfirmed is marked "Could not verify" and the case is referred. It never guesses. |
+| What about prompt injection in documents? | Numbers and decisions are computed in code; the model only extracts and writes. Our failure test 7 shows an injected PDF changes nothing. |
+| What happens after a crash? | Every step is in a SQLite ledger; restart resumes at the last step, and unique keys stop a second quote or payment. |
+| Who pays for this? | MGAs and SME desks at insurers, per verified submission; brokers as a pre-flight check. Pibit.ai, named in the handbook, shows insurers already pay for submission-to-quote agents. |
+| Approaches you rejected? | A chat assistant over the MCP server (no ledger, a chat window), an all-LLM pipeline (unexplainable, not repeatable), and a trained risk model (no labels today). |
+| Hardest case? | The contradictory submission: picking which value to price on. We price on the higher defensible exposure and ask the one question that moves the premium most. |
+| How did you test it? | Unit tests, ten failure and lifecycle tests, and 30 hand-labelled facts with a per-state accuracy table and Brier score. |
