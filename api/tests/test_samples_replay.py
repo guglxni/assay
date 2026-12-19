@@ -8,6 +8,7 @@ import respx
 
 from app import ledger, llmconfig, orchestrator
 from app.adapters import documents
+from app.chaos import _agent_completion
 from app.chaos_fixtures import fake_acompletion_factory
 from app.main import _load_pipeline, create_submission
 
@@ -44,10 +45,13 @@ def crustdata_replay():
     with respx.mock(assert_all_called=False) as router:
         router.post("https://api.crustdata.com/company/identify").mock(side_effect=identify_company)
         router.post("https://api.crustdata.com/company/enrich").mock(side_effect=enrich_company)
+        router.post("https://api.crustdata.com/web/search/live").mock(return_value=httpx.Response(
+            200, json={"success": True, "results": []}, headers={"x-credits-used": "0"}
+        ))
         yield router
 
 
-async def replay(folder):
+async def replay(folder, model="test/stand-in"):
     from app.view import submission_view
 
     files = [(path.name, path.read_bytes()) for path in sorted(folder.iterdir()) if path.is_file()]
@@ -55,7 +59,7 @@ async def replay(folder):
     conn = ledger.db()
     sid, _, existing = create_submission(files)
     assert not existing
-    llmconfig.bind(sid, llmconfig.LLMConfig("test/stand-in", "unused", "user"))
+    llmconfig.bind(sid, llmconfig.LLMConfig(model, "unused", "user"))
     await orchestrator.run_submission(sid)
     view = submission_view(conn, sid)
     assert view["steps"] and all(step["status"] == "done" for step in view["steps"]), view["steps"]
@@ -72,7 +76,7 @@ async def replay(folder):
 
 
 @pytest.mark.parametrize("folder", sorted(path for path in SAMPLES.iterdir() if path.is_dir()), ids=lambda p: p.name)
-async def test_samples_replay(folder, crustdata_replay, monkeypatch):
+async def test_samples_replay(folder, crustdata_replay, monkeypatch, tmp_path):
     sample = folder.name
     if sample == "pune-messy":
         reason = "pune-messy has an image-only proposal; OCR requires docling and onnxruntime"
@@ -123,3 +127,23 @@ async def test_samples_replay(folder, crustdata_replay, monkeypatch):
         assert decision["outcome"] == "decline"
         assert "D-UNRES-01" in rules
         assert view["facts"] and all(fact["observed"] is None and not fact["observations"] for fact in view["facts"])
+
+    from app.pipeline import agent, fallback
+
+    db_token = ledger.db_override.set(str(tmp_path / "agent-replay.db"))
+    agent_token = agent.fixture_mode.set(True)
+    fallback_token = fallback.enabled.set(False)
+    llm_token = llm.acompletion_override.set(_agent_completion())
+    try:
+        agent_view = await replay(folder, model="openai/gpt-4o-mini")
+    finally:
+        llm.acompletion_override.reset(llm_token)
+        fallback.enabled.reset(fallback_token)
+        agent.fixture_mode.reset(agent_token)
+        ledger.db_override.reset(db_token)
+    assert agent_view["decision"]["outcome"] == decision["outcome"]
+    assert agent_view["worksheet"]["premium_inr"] == view["worksheet"]["premium_inr"]
+    assert [{k: f[k] for k in ("field", "state", "observed")} for f in agent_view["facts"]] == [
+        {k: f[k] for k in ("field", "state", "observed")} for f in view["facts"]
+    ]
+    assert any(fact["trace"] for fact in agent_view["facts"])

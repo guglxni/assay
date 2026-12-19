@@ -69,6 +69,14 @@ Apply the same split to the generated quote letter: every factual sentence must 
 
 From SAFE (Wei et al. 2024, https://arxiv.org/abs/2403.18802): for an atomic claim, the LLM writes up to 3 search queries, the system runs them (Crustdata web search, then SearXNG), and the LLM judges each result as supports, refutes or irrelevant, quoting the sentence it relied on. SAFE agreed with human annotators about 72% of the time, so a SAFE-only observation gets w_s = 0.60 and is labelled "web-verified, lower confidence". If the quoted sentence is not found verbatim in the fetched page, discard the judgment.
 
+### Agent stopping rule and credit budget
+
+The verifier applies the same confidence decay, freshness, tolerances and comparison thresholds after each accepted observation. It stops with `settled` when that math yields `verified`, `differs` or `conflicting`. Stale and lower-confidence observations remain available to Compare while the search continues. When searching stops without strong evidence, Compare applies the existing stale or unverifiable rule.
+
+`ASSAY_AGENT_MAX_STEPS` defaults to six tool steps per claim, including the first structured lookup. `ASSAY_AGENT_CREDIT_BUDGET` defaults to 16 Crustdata credits per claim. A new paid tool requires room for its list-price allowance across all four adapter attempts. The reservation carries across restarts. A fresh cache hit or a prior completed shared Enrich costs zero, while a live or interrupted request consumes the allowance or reported spend, whichever is larger. The trace shows the provider-reported credits, with `null` when unavailable. Resolution and the fixed verification path stay outside this agent budget.
+
+The other terminal reasons are `max_steps` when the configured limit is reached, `budget` when the next paid tool cannot fit, `no_tools` when there is no suitable tool or model, and `error` for unusable tool calls or source failures that prevent further progress.
+
 ## 7. Entity resolution score
 
 Crustdata Identify returns ranked matches with `confidence_score` (higher is better; 1.0 on exact domain and name matches per the docs). Accept the top match directly when confidence_score ≥ 0.9 and the domain from the submission equals the match's primary domain.

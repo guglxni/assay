@@ -120,6 +120,34 @@ CREATE TABLE IF NOT EXISTS facts (
   best_observation_id TEXT,
   override_json TEXT
 );
+CREATE TABLE IF NOT EXISTS agent_steps (
+  submission_id TEXT NOT NULL REFERENCES submissions(id),
+  claim_id TEXT NOT NULL REFERENCES claims(id),
+  step INTEGER NOT NULL,
+  tool TEXT NOT NULL,
+  args_json TEXT NOT NULL,
+  result_summary TEXT NOT NULL,
+  credits REAL,
+  source_url TEXT,
+  ok INTEGER NOT NULL,
+  error TEXT,
+  at TEXT NOT NULL,
+  PRIMARY KEY (submission_id, claim_id, step)
+);
+CREATE TABLE IF NOT EXISTS agent_claim_runs (
+  submission_id TEXT NOT NULL REFERENCES submissions(id),
+  claim_id TEXT NOT NULL REFERENCES claims(id),
+  revision INTEGER NOT NULL,
+  stop TEXT,
+  observations_json TEXT NOT NULL DEFAULT '[]',
+  pending_json TEXT,
+  spent REAL NOT NULL DEFAULT 0,
+  PRIMARY KEY (submission_id, claim_id)
+);
+CREATE TABLE IF NOT EXISTS agent_enrichment (
+  submission_id TEXT PRIMARY KEY REFERENCES submissions(id),
+  result_json TEXT
+);
 CREATE TABLE IF NOT EXISTS cache (
   key TEXT PRIMARY KEY,
   response_json TEXT NOT NULL,

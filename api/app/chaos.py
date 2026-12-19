@@ -13,6 +13,7 @@ import time
 from collections.abc import Awaitable, Callable
 from contextlib import contextmanager
 from pathlib import Path
+from types import SimpleNamespace
 
 import httpx
 
@@ -73,19 +74,38 @@ class Sandbox:
         return submission_view(ledger.db(), sid)
 
 
+def _agent_completion():
+    fallback = fake_acompletion_factory()
+
+    async def complete(**kwargs):
+        if "tools" not in kwargs:
+            return await fallback(**kwargs)
+        prompt = json.loads(kwargs["messages"][-1]["content"])
+        offered = {tool["function"]["name"] for tool in kwargs["tools"]}
+        tool = "crustdata_web_search"
+        attempted = {entry["tool"] for entry in prompt["prior_steps"]}
+        calls = [SimpleNamespace(function=SimpleNamespace(name=tool, arguments='{"focus":"claim"}'))] \
+            if tool in offered and tool not in attempted else []
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(tool_calls=calls))])
+
+    return complete
+
+
 @contextmanager
-def sandbox(transport=None):
+def sandbox(transport=None, *, agentic: bool = False):
+    from .pipeline import agent, fallback
+
     sb = Sandbox(transport or fixture_transport())
     t1 = ledger.db_override.set(sb.db_path)
     t2 = crustdata.transport_override.set(sb.transport)
-    t3 = llm.acompletion_override.set(fake_acompletion_factory())
+    t3 = llm.acompletion_override.set(_agent_completion() if agentic else fake_acompletion_factory())
     t4 = faults.override.set(frozenset())
-    from .pipeline import fallback
-
     t5 = fallback.enabled.set(False)  # chaos cases never touch the open web
+    t6 = agent.fixture_mode.set(agentic)
     try:
         yield sb
     finally:
+        agent.fixture_mode.reset(t6)
         fallback.enabled.reset(t5)
         faults.override.reset(t4)
         llm.acompletion_override.reset(t3)
@@ -234,6 +254,31 @@ async def case_bad_llm_key():
         return ok, f"stopped with '{err[:50]}'; key absent from ledger and errors; resume with a good key finished"
 
 
+async def _case_agent_fault(fault: str, stop: str, reason: str) -> tuple[bool, str]:
+    with sandbox(agentic=True) as sb, sb.faults(fault):
+        view = sb.view(await sb.submit_and_run(pune_files()))
+        office = next((f for f in view["facts"] if f["field"] == "office" and f["claimed_value"] == "Nagpur"), None)
+        if office is None:
+            return False, "Nagpur claim missing from the fixture run."
+        errors = [s["error"] for s in office["trace"] if s["error"]]
+        ok = (_done(view) and office["state"] == "unverifiable" and office["trace_stop"] == stop
+              and office["trace"][0]["tool"] == "crustdata_enrich" and any(reason in e for e in errors)
+              and "/web/search/live" not in sb.transport.calls)
+        return ok, f"Nagpur {office['state']}, stopped with {office['trace_stop']}. {' '.join(errors)}"
+
+
+async def case_agent_timeout() -> tuple[bool, str]:
+    return await _case_agent_fault("agent_tool_timeout", "error", "timed out")
+
+
+async def case_agent_budget() -> tuple[bool, str]:
+    return await _case_agent_fault("agent_budget_exhausted", "budget", "budget exhausted")
+
+
+async def case_agent_bad_tool() -> tuple[bool, str]:
+    return await _case_agent_fault("agent_bad_tool", "error", "unknown verification tool")
+
+
 CASES: list[tuple[str, str, str, Callable[[], Awaitable[tuple[bool, str]]]]] = [
     ("crustdata_timeout", "ASSAY_FAULTS=crustdata_timeout", "Retries, serves cache, marks facts stale, no crash",
      case_timeout),
@@ -253,6 +298,11 @@ CASES: list[tuple[str, str, str, Callable[[], Awaitable[tuple[bool, str]]]]] = [
     ("duplicate_submit", "Same files twice", "Same submission id; one quote, one record", case_duplicate),
     ("bad_llm_key", "llm_bad_key (provider rejects the key)", "No retry; visible reason; key never stored; resume works",
      case_bad_llm_key),
+    ("agent_tool_timeout", "Agent source times out after shared Enrich", "Persist timeout and finish the submission",
+     case_agent_timeout),
+    ("agent_budget_exhausted", "Next paid agent tool does not fit the claim budget", "No request, visible budget stop",
+     case_agent_budget),
+    ("agent_bad_tool", "Model asks for an unknown tool", "Reject before dispatch, visible model error", case_agent_bad_tool),
 ]
 
 

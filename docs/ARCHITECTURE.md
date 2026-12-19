@@ -50,7 +50,7 @@ Pipeline steps are pure functions of ledger input to ledger output, plus adapter
 | --- | --- | --- | --- |
 | intake | raw files | claims with provenance, contradictions | docling (OCR: RapidOCR PP-OCRv6 on onnxruntime, Tesseract fallback), LLM (structured output) |
 | resolve | applicant name, domain, city | one company record or unresolved, merge log | Crustdata Identify (free), RapidFuzz, LLM tie-break |
-| verify | claims, company id | observations per claim with sources | Crustdata Enrich, Person Search, Web Search; fallbacks SearXNG, crawl4ai, GLEIF |
+| verify | claims, company id | observations with provenance and per-claim tool traces | Crustdata Identify, Enrich, Job Search, Web Search and Web Fetch, SearXNG, company site, GLEIF |
 | compare | claims, observations | fact states, confidence, FActScore line | app/math |
 | price | verified exposure, modifiers | premium worksheet | app/math/pricing, rates.yaml |
 | decide | states, worksheet, guidelines | quote, refer or decline; the one question | guidelines.yaml, LLM writes reasons only |
@@ -86,7 +86,7 @@ sequenceDiagram
   M->>L: company record or unresolved, step resolve done
   M->>C: POST /company/enrich (headcount, locations, taxonomy, ...)
   alt Crustdata gap or failure
-    M->>F: Crustdata web search, SearXNG, crawl4ai, GLEIF
+    M->>F: Bounded tool selection or fixed lookup
   end
   M->>L: observations with provenance, step verify done
   M->>M: states, confidence, FActScore
@@ -107,27 +107,34 @@ sequenceDiagram
   Note over M: process killed
   M->>L: on boot: find steps not done
   L-->>M: submission 42 at verify
-  M->>L: reuse cached observations (by company id and field)
+  M->>L: load completed tool steps, evidence, and remaining budget
   M->>L: step verify done, continue to compare
   Note over L: quotes.submission_id is UNIQUE, so issue cannot run twice
 ```
 
-## Fallback chain
+## Verification
+
+The verifier checks `litellm.supports_function_calling(model=...)` for the current BYOK or server model. A supported model can select one read-only tool at a time. An unsupported model, missing LLM configuration, or offline/demo mode uses the fixed Enrich and fallback chain.
 
 ```mermaid
 flowchart TD
-  A[Claim to verify] --> B{Crustdata has field?}
-  B -- yes --> V[Observation, source crustdata]
-  B -- no or error --> C{Crustdata web search finds support?}
-  C -- yes --> W[Observation, source web, SAFE judgment]
-  C -- no --> D{SearXNG finds support?}
-  D -- yes --> W
-  D -- no --> E{crawl4ai on company site?}
-  E -- yes --> S[Observation, source company site]
-  E -- no --> G{GLEIF for legal name or address?}
-  G -- yes --> R[Observation, source registry]
-  G -- no --> X[No observation: state unverifiable]
+  C[Claim and resolved company] --> E[Shared Crustdata Enrich]
+  E --> M{Existing math settles claim?}
+  M -- yes --> O[Commit observations for compare]
+  M -- no --> P[LiteLLM selects an available tool]
+  P --> B{Valid arguments and within limits?}
+  B -- no --> T[Save stop reason]
+  B -- yes --> A[Persist intent and call adapter]
+  A --> L[Checkpoint trace, evidence and budget in one transaction]
+  L --> M
+  T --> O
 ```
+
+Enrich is shared by all claims and reused on restart and broker answer revisions. Direct crawling uses fixed paths on the resolved company domain, pins a public address for TLS, and follows no redirects. Crustdata Web Fetch uses the same domain and path restrictions. SAFE judgments on web results need a verbatim quote and a value present in that quote before the verifier records an observation.
+
+Each tool completion is a SQLite transaction that stores the public `agent_steps` row, observations staged for Compare, and budget progress. A restart loads completed steps and resumes the loop. An in-flight lookup with an unknown outcome is charged against the local allowance and marked interrupted, so it is never dispatched again automatically. The planner sees redacted claim context and previous tool summaries. Provider transcripts and BYOK keys remain out of checkpoints. If the process restarts without an eligible model, it keeps completed evidence and stops that checkpoint with `no_tools`.
+
+`GET /api/submissions/{id}` exposes `trace` and `trace_stop` on each fact for the current revision. Fixed-mode verifiable facts return an empty trace and `no_tools`. The fixed fallback order is Crustdata Web Search, SearXNG, company site, then GLEIF.
 
 ## Compliance layer
 

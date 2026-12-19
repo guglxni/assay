@@ -6,7 +6,9 @@ import json
 import sqlite3
 
 from . import ledger
+from .pipeline.agent import trace_entry
 from .pipeline.common import active_claims, facts_with_evidence, reviewed_intake
+from .pipeline.verify import VERIFIABLE
 
 
 def list_view(conn: sqlite3.Connection) -> list[dict]:
@@ -46,7 +48,20 @@ def submission_view(conn: sqlite3.Connection, sid: str) -> dict | None:
               for r in conn.execute("SELECT * FROM claims WHERE submission_id=? ORDER BY rowid", (sid,)).fetchall()]
     active_terms = {r["id"] for r in active_claims(conn, sid) if r["field"] in ("sum_insured", "start_date")}
     facts = facts_with_evidence(conn, sid)
+    stops = {r["claim_id"]: r["stop"] for r in conn.execute(
+        "SELECT claim_id, stop FROM agent_claim_runs WHERE submission_id=? AND revision=?",
+        (sid, sub["revision"]),
+    )}
+    traces: dict[str, list[dict]] = {}
+    for trace_row in conn.execute(
+        "SELECT a.* FROM agent_steps a JOIN agent_claim_runs r USING(submission_id, claim_id) "
+        "WHERE a.submission_id=? AND r.revision=? ORDER BY a.claim_id, a.step",
+        (sid, sub["revision"]),
+    ):
+        traces.setdefault(trace_row["claim_id"], []).append(trace_entry(trace_row))
     for f in facts:
+        f["trace"] = traces.get(f["claim_id"], [])
+        f["trace_stop"] = stops.get(f["claim_id"], "no_tools") if f["field"] in VERIFIABLE else None
         f["observations"] = [dict(o) for o in conn.execute(
             "SELECT id, source, endpoint, field_path, value, fetched_at, weight, confidence, snapshot_hash, "
             "support_quote, url FROM observations WHERE claim_id=? AND source!='watcher_test' ORDER BY confidence DESC",

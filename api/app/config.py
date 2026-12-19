@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -17,6 +18,13 @@ load_dotenv(API_DIR / ".env")
 def _env(name: str, default: str = "") -> str:
     value = os.environ.get(name, "").strip()
     return value or default
+
+
+def _agent_credit_budget() -> float:
+    budget = float(_env("ASSAY_AGENT_CREDIT_BUDGET", "16"))
+    if not math.isfinite(budget) or budget < 0:
+        raise ValueError("ASSAY_AGENT_CREDIT_BUDGET must be finite and non-negative")
+    return budget
 
 
 @dataclass
@@ -38,6 +46,8 @@ class Settings:
         default_factory=lambda: [o for o in _env("ASSAY_CORS_ORIGINS", "http://localhost:3000").split(",") if o]
     )
     offline: bool = field(default_factory=lambda: _env("ASSAY_OFFLINE") == "1")
+    agent_max_steps: int = field(default_factory=lambda: max(0, int(_env("ASSAY_AGENT_MAX_STEPS", "6"))))
+    agent_credit_budget: float = field(default_factory=_agent_credit_budget)
 
     @property
     def faults(self) -> set[str]:
