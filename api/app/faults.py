@@ -1,7 +1,8 @@
 """Fault injection for the chaos suite. Faults come from ASSAY_FAULTS (comma list).
 
 Known faults: crustdata_timeout, crustdata_429, crustdata_nonsense, crustdata_402,
-llm_bad_key, llm_timeout, crash_in_verify, searxng_down.
+llm_bad_key, llm_timeout, crash_in_verify, searxng_down, agent_tool_timeout,
+agent_budget_exhausted, agent_bad_tool.
 """
 
 from __future__ import annotations

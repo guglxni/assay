@@ -114,6 +114,16 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 ## What we left out and why
 | 15:05 | Groq hit its daily request cap on gpt-oss-120b during a live run. Added LLM_FALLBACK_MODEL (comma list, server default only, same key): a daily-cap 429 is not retried and moves to the next model. Worked: test passes, 20b answers. |
 
+## Bounded verifier (#61)
+
+- Used LiteLLM's capability check to select the native tool path and kept the fixed lookup for offline runs and unsupported models. Captured Pune fixtures produce the same decisions through both paths.
+- Shared Enrich across claims and checkpointed tool intent, evidence and spend. Restart tests before and after result commit confirmed that the paid request runs once.
+- Restricted query and page arguments, required web judgments to quote the reported value, and reserved for adapter retries before starting a paid tool. Mocked chaos runs show a timeout, a budget stop and an invalid tool in their traces.
+- Importing the tool module before the pipeline exposed an import cycle. Resolving the existing fallback helpers at use time fixed test collection.
+- The shared venv's PyTorch 2.16 aborted on import in the sandbox. Temporary PyTorch 2.8 and torchvision 0.23 wheels and a writable copy of the public suffix cache allowed the CPU tests to run. No project dependencies were added.
+- Git rejected the linked worktree's index lock. A writable clone provides the commit and push path.
+- The PR review found an evidence-judgment failure could look like an empty search. The trace now shows the model failure and retains the already reported search charge.
+
 ## Design v2 workspace (#55)
 
 - Replaced the run tabs with anchored sections and put the selected claim beside the evidence table. Keyboard selection and return passed at 1440 and 390 pixels.
