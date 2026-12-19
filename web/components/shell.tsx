@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useState } from "react";
-import { Activity, ChevronRight, ListFilter, ShieldCheck, ShieldPlus } from "lucide-react";
+import { Activity, ChevronRight, ListFilter, Plug, ShieldCheck, ShieldPlus } from "lucide-react";
 import { cn } from "cn";
 import { SettingsSheet } from "@/components/settings-sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -14,6 +14,7 @@ const navigation = [
   { href: "/dashboard", label: "Submissions", icon: ListFilter },
   { href: "/chaos", label: "Failure tests", icon: Activity },
   { href: "/verify", label: "Verify record", icon: ShieldCheck },
+  { href: "/agents", label: "For agents", icon: Plug },
 ];
 
 const SettingsContext = createContext<() => void>(() => {});
