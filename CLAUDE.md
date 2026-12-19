@@ -122,6 +122,8 @@ cd web && npm install && npm run dev   # http://localhost:3000
 
 - Codex runs through the `codex exec` CLI (the Codex MCP server does not connect here), model `gpt-6.2-sol`.
 - Each Codex task gets one issue, its own git worktree beside the repo (`git worktree add ../assay-<slug> -b feat/<n>-<slug> main`) and a brief listing the files it may touch and what done looks like.
-- Codex commits on its branch only: no push, no PR, no merge. Claude Code reviews the diff, runs the tests, pushes, opens the PR and squash-merges when CI is green.
+- Work reaches Codex as a GitHub issue that names the files it owns. Codex comments on the issue, commits on its branch, pushes and opens a detailed PR (`Closes #N`). It never merges. Claude Code reviews the PR, runs the tests, asks for fixes or makes small ones, and squash-merges when CI is green.
+- Frontend design work follows docs/DESIGN.md (Visual direction v2) and the taste skill (github.com/Leonxlnx/taste-skill): direction drawn once, then each page checked with its look tool.
+- At most three Codex runs at once (the model's tokens-per-minute limit).
 - Only self-contained tasks go to Codex (frontend, deploy files, an adapter, docs). The pipeline critical path stays with Claude Code. Two workers never edit the same files.
 
