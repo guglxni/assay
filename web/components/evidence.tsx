@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { copyText, dateTime, display, evidenceAnchor, label, money, safeLink, shortFact, sourceLine, sourceName } from "@/lib/format";
 import { readSession, writeSession } from "@/lib/session";
-import type { Company, DecisionRule, Fact, FactState, Provenance, Score, Submission } from "@/lib/types";
+import type { Company, DecisionRule, Fact, FactState, Provenance, Score, Submission, TraceStop } from "@/lib/types";
 
 const states = {
   verified: { label: "Verified", icon: Check },
@@ -117,6 +117,46 @@ function ObservationDetails({ endpoint, fieldPath, value, source, at, snapshot, 
   </div>;
 }
 
+const stopText: Record<TraceStop, string> = {
+  settled: "Stopped: the evidence settled the claim",
+  max_steps: "Stopped: reached the step limit, left unverified",
+  budget: "Stopped: credit budget used up, left unverified",
+  no_tools: "Fixed lookup: the model does not support tool calls",
+  error: "Stopped: a tool failed, left unverified",
+};
+
+function SearchTrace({ fact }: { fact: Fact }) {
+  const steps = fact.trace ?? [];
+  if (!steps.length && !fact.trace_stop) return null;
+  const credits = steps.reduce((sum, s) => sum + (s.credits ?? 0), 0);
+  return (
+    <section className="assay-inspector-part" aria-labelledby={`trace-${fact.fact_id}`}>
+      <h4 id={`trace-${fact.fact_id}`}>Search trace</h4>
+      <p className="text-sm text-muted-foreground">
+        {steps.length} step{steps.length === 1 ? "" : "s"}{credits > 0 && <>, {credits.toLocaleString("en-IN", { maximumFractionDigits: 2 })} Crustdata credits</>}
+        {fact.trace_stop && <>. {stopText[fact.trace_stop]}</>}
+      </p>
+      <ol className="mt-2 grid gap-1.5">
+        {steps.map((s, i) => {
+          const href = safeLink(s.url);
+          return (
+            <motion.li key={`${s.step}-${s.tool}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06, duration: 0.35 }}
+              className={cn("rounded-md border px-3 py-2 text-sm", s.ok ? "border-[var(--work-rule,#E3E1DB)]" : "border-red-200 bg-red-50/60")}>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0"><span className="mr-2 tabular-nums text-muted-foreground">{s.step}</span><code className="font-mono text-[13px] text-[var(--accent,#0E5A4A)]">{s.tool}</code></span>
+                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{s.credits != null ? `${s.credits} cr` : "free"} · <time dateTime={s.at}>{dateTime(s.at)}</time></span>
+              </div>
+              {!!Object.keys(s.args ?? {}).length && <p className="mt-1 break-words font-mono text-xs text-muted-foreground">{Object.entries(s.args).map(([k, v]) => `${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`).join(", ")}</p>}
+              <p className="mt-1 break-words">{s.ok ? copyText(s.summary) : <>Failed: {copyText(s.error ?? "unknown error")}</>}</p>
+              {href && <a className="text-link mt-1 inline-flex items-center gap-1 text-xs" href={href} target="_blank" rel="noreferrer">Source <ArrowUpRight size={12} aria-hidden="true" /></a>}
+            </motion.li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
 function Inspector({ fact, heading }: { fact: Fact; heading: React.RefObject<HTMLHeadingElement | null> }) {
   const anchor = evidenceAnchor(fact.fact_id);
   return (
@@ -147,6 +187,7 @@ function Inspector({ fact, heading }: { fact: Fact; heading: React.RefObject<HTM
             quote={observation.support_quote} url={observation.url} confidence={observation.confidence} weight={observation.weight} />)}
         </details>}
       </section>
+      <SearchTrace fact={fact} />
       <footer>
         <div className="min-w-0"><span className="meta-label">State rule</span><p className="break-words">{display(fact.rule)}</p></div>
         <OverrideDialog key={fact.fact_id} fact={fact} />

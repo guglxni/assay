@@ -4,7 +4,7 @@ import {
   stepNames,
   type AnswerResult, type Artifacts, type AuditExport, type BrokerAnswer, type BrokerAnswerClaim,
   type ChaosCase, type ChaosResult, type Claim, type CreateSubmission,
-  type Decision, type Fact, type FactState, type Health, type Observation, type Outcome, type RecordVerification,
+  type Decision, type Fact, type FactState, type Health, type Observation, type TraceStep, type Outcome, type RecordVerification,
   type PriorQuote, type SignedRecord, type Source, type Step, type Submission, type SubmissionSummary,
   type WatchDelivery, type WatchEvent, type WatchResult, type Worksheet,
 } from "@/lib/types";
@@ -51,6 +51,17 @@ function demoHash(seed: number) {
   return (seed.toString(16).padStart(8, "0") + "9ad961c7fc5bf2fb").repeat(3).slice(0, 64);
 }
 
+function demoTrace(field: string, observed: unknown, source: Source | null, at: string): TraceStep[] {
+  const steps: TraceStep[] = [
+    { step: 1, tool: "crustdata_identify", args: { domain: "sample.example" }, summary: "One company matched, confidence 1.00", credits: 1, url: null, ok: true, error: null, at },
+    { step: 2, tool: "crustdata_enrich", args: { fields: field }, summary: source === "crustdata" ? `${field} = ${String(observed)}` : `${field} not in the company record`, credits: 4, url: null, ok: true, error: null, at },
+  ];
+  if (source !== "crustdata") steps.push(
+    { step: 3, tool: "crustdata_web_search", args: { query: `${field} ${String(observed ?? "")}`.trim() }, summary: source ? "One page mentions the claim" : "No page supports the claim", credits: 1, url: null, ok: true, error: null, at },
+  );
+  return steps;
+}
+
 function makeFact(
   outcome: Outcome, index: number, field: string, claimed: unknown, observed: unknown,
   state: FactState, source: Source | null, quote: string, secondary?: boolean,
@@ -72,6 +83,8 @@ function makeFact(
     field_path: observation?.field_path ?? null, fetched_at: observation?.fetched_at ?? null,
     snapshot_hash: observation?.snapshot_hash ?? null, support_quote: observation?.support_quote ?? null, url,
     observations: observation ? [observation] : [],
+    trace: demoTrace(field, observed, source, at),
+    trace_stop: source === "crustdata" ? "settled" : source ? "settled" : "max_steps",
     provenance: secondary ? { file: "meridian-census.xlsx", sheet: "Census", cell: "B2", quote } : {
       file: fileNames[outcome], page: outcome === "quote" ? 2 : null, quote,
     },
