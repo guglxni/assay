@@ -38,7 +38,9 @@ export function RecordPanel({ id, recordId, watchEventId, ended }: {
         {record.data ? <SignedRecordCard key={record.data.sha256} record={record.data} /> : !record.error && <LoadingPanel label="Loading signed record" />}
       </> : <div className="surface"><EmptyPanel title="No signed record available" detail={ended ? "This run has no signed record." : "The record appears here after issuance."} /></div>}
       {audit.error && <ErrorAlert error={audit.error} title="Could not load the audit chain" retry={() => void audit.mutate()} />}
-      {audit.data ? <AuditCard id={id} audit={audit.data} /> : audit.isLoading && <LoadingPanel label="Loading audit chain" />}
+      {audit.data && <AuditCard id={id} audit={audit.data} />}
+      {audit.isLoading && <LoadingPanel label="Loading audit chain" />}
+      {!recordId && !ended && <p className="text-sm text-muted-foreground">The audit export is available after the run ends.</p>}
     </div>
   );
 }

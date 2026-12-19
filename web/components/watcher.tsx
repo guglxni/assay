@@ -38,7 +38,7 @@ function Suggestion({ suggestion }: { suggestion: WatchSuggestion }) {
   );
 }
 
-function EventSummary({ event }: { event: WatchEvent }) {
+function EventSummary({ event, showStates = true }: { event: WatchEvent; showStates?: boolean }) {
   const { observation } = event;
   const at = dateTime(observation.fetched_at);
   return <>
@@ -46,6 +46,9 @@ function EventSummary({ event }: { event: WatchEvent }) {
     <p className="text-xs text-muted-foreground">
       Watcher test{at ? `, fetched ${at} IST` : ", fetch time not reported"}{observation.support_quote && ` · ${copyText(observation.support_quote)}`}
     </p>
+    {showStates && <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      <FactStateBadge state={event.old_state} /><span>to</span><FactStateBadge state={event.new_state} />
+    </div>}
   </>;
 }
 
@@ -111,7 +114,7 @@ export function WatcherPanel({ id, canDeliver, events, refresh }: {
         </form> : <p className="text-sm text-muted-foreground">A priced quote with one headcount fact is required to simulate a change.</p>}
         <div aria-live="polite" className="flex flex-col gap-3">
           {latest ? <>
-            {!awaitingEvent && latestEvent && <div><EventSummary event={latestEvent} /></div>}
+            {!awaitingEvent && latestEvent && <div className="space-y-1"><EventSummary event={latestEvent} showStates={!latest.suggestion} /></div>}
             {latest.suggestion ? <Suggestion suggestion={latest.suggestion} />
               : <p className="text-sm text-muted-foreground">No suggestion. The illustrative premium change is 5% or less.</p>}
           </> : <p className="text-sm text-muted-foreground">No test deliveries yet.</p>}
@@ -121,10 +124,7 @@ export function WatcherPanel({ id, canDeliver, events, refresh }: {
           <ul className="divide-y">
             {earlier.map((event) => <li key={event.watch_event_id} className="flex flex-col gap-1 py-2.5 last:pb-0">
               <EventSummary event={event} />
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <FactStateBadge state={event.old_state} /><span>to</span><FactStateBadge state={event.new_state} />
-                <span>{event.suggestion ? `${percent(event.suggestion.delta_pct)} illustrative premium change` : "No suggestion"}</span>
-              </div>
+              <p className="text-xs text-muted-foreground">{event.suggestion ? `${percent(event.suggestion.delta_pct)} illustrative premium change` : "No suggestion"}</p>
             </li>)}
           </ul>
         </section>}

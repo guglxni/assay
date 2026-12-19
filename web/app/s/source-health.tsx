@@ -36,10 +36,12 @@ export function SourceHealth({ run, errors }: { run: Submission; errors: { id: s
             {health.error ? "Unavailable" : balance != null ? `${number(balance)} credits left` : health.isLoading ? "Checking" : "Not reported"}
           </dd></div>
         </dl>
-        {!!errors.length && <div role="status" className="text-destructive">
-          <h3 className="font-medium">Source errors</h3>
-          <ul className="list-inside list-disc">{errors.map(({ id, message }) => <li key={id}>{message}</li>)}</ul>
-        </div>}
+        <div aria-live="polite" className="empty:mt-0 text-destructive">
+          {!!errors.length && <>
+            <h3 className="font-medium">Source errors</h3>
+            <ul className="list-inside list-disc wrap-anywhere">{errors.map(({ id, message }) => <li key={id}>{message}</li>)}</ul>
+          </>}
+        </div>
         <details className="border-t pt-3">
           <summary className="text-link w-fit cursor-pointer">Source activity for this run</summary>
           <dl className="mt-2 divide-y">

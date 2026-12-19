@@ -51,7 +51,8 @@ export function RevisionHistory({ id, revision, recordId, answers }: {
               <p className="text-sm font-medium">{record.revision == null ? "Revision number not recorded" : `Revision ${record.revision}`} <span className="text-muted-foreground">· Superseded</span></p>
               <p className="text-sm text-muted-foreground">{outcomeLabels[record.decision.outcome]} · {at ? `Issued ${at} IST` : "Issue time not reported"}</p>
               <p className="wrap-anywhere font-mono text-xs text-muted-foreground">{record.quote_id}</p>
-              {premium != null && <p className="flex flex-wrap items-center gap-2 text-sm">Worksheet premium {money(premium)} <IllustrativeRate /></p>}
+              {premium == null ? <p className="text-sm text-muted-foreground">Worksheet premium not recorded.</p>
+                : <p className="flex flex-wrap items-center gap-2 text-sm">Worksheet premium {money(premium)} <IllustrativeRate /></p>}
             </li>;
           })}
         </ul>}
