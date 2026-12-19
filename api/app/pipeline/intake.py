@@ -195,10 +195,12 @@ async def intake(ctx: StepContext) -> dict:
     raw: list[dict] = []
     parsed, llm_meta, census_info = [], None, None
     notes: list[dict] = []
-    for f in files:
-        doc = documents.parse(f["name"], bytes(f["content"]))
+    docs = [documents.parse(f["name"], bytes(f["content"])) for f in files]
+    # cities the submission lists in its own sheets are places, never people, for the PII pass
+    places = {c for d in docs for r in d.rows if (c := _office_from_row(r["cells"])[0])}
+    for doc in docs:
         for p in doc.pages:
-            p.text = pii.redact_text(p.text)
+            p.text = pii.redact_text(p.text, places)
             notes += security_notes(doc.name, p.text)
         parsed.append({"file": doc.name, "parser": doc.parser, "pages": len(doc.pages), "note": doc.note})
         if doc.rows:

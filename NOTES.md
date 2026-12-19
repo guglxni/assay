@@ -17,6 +17,9 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 | 14:00 | GLEIF API probed live | Doc mismatch | entity.legalName is an object {name, language}; city under entity.legalAddress.city. filter[fulltext] used for search. Adapter follows the live shape |
 | 14:00 | Company-site check with httpx plus HTML-to-text instead of crawl4ai | Yes | crawl4ai needs Playwright browsers (large install, flaky on Azure); plain fetch of home, about, contact and careers pages covers offices, founding year and team size with a quoted sentence. crawl4ai stays in REUSED.md as not used |
 | 14:00 | SAFE judge keeps only quotes found verbatim in fetched text; one deterministic query per claim | Yes | Saves Crustdata web search credits (1 per query) |
+| 14:15 | PERSON redaction back on, with an allow-list of Indian cities and states plus the submission's own office cities (Presidio allow_list and a second check per hit) | Yes | Test: Rahul Sharma, Priya Nair and the broker signature redacted; Pune, Nagpur, Nashik, Aurangabad, Chakan and others kept; director name kept |
+| 14:15 | Re-checked MCP config with `claude mcp list` (earlier check had silently failed: no `timeout` on macOS) | Corrected | crustdata is configured but needs OAuth sign-in; codex mcp-server fails to connect, so Codex runs via `codex exec` |
+| | | | |
 | | | | |
 
 ## Approaches considered

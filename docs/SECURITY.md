@@ -12,7 +12,7 @@ Everything that is not code or config is untrusted: submission files, broker ema
 
 ## Personal data (Presidio)
 
-- Intake redacts emails, phone numbers, card and IBAN numbers, PAN, Aadhaar, passport and voter ids with Microsoft Presidio before text goes to the LLM or the ledger. PERSON redaction is off for free text because the small spaCy model tagged Indian city names as people; director and founder names are business information anyway.
+- Intake redacts emails, phone numbers, card and IBAN numbers, PAN, Aadhaar, passport and voter ids with Microsoft Presidio before text goes to the LLM or the ledger. PERSON names are redacted too. Because the small spaCy model can tag Indian place names as people, an allow-list of Indian cities and states plus every office city the submission itself lists is never redacted. Director and founder names are business information and are kept.
 - An employee census sheet is aggregated at intake (headcount, age bands, locations); rows are never stored or logged.
 - Raw upload bytes are blanked once intake has stored its claims.
 

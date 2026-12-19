@@ -19,11 +19,30 @@ from functools import lru_cache
 
 log = logging.getLogger("assay.pii")
 
-# PERSON is not redacted in free text: with the small spaCy model it tagged Indian city names as people
-# and corrupted office claims (NOTES.md 13:25). Employee names arrive in census sheets, which are
-# aggregated before anything is stored.
 ENTITIES = ["EMAIL_ADDRESS", "PHONE_NUMBER", "CREDIT_CARD", "IBAN_CODE", "IN_PAN", "IN_AADHAAR",
-            "IN_PASSPORT", "IN_VOTER"]
+            "IN_PASSPORT", "IN_VOTER", "PERSON"]
+# The small spaCy model sometimes tags Indian place names as PERSON (NOTES.md 13:25). A place name is
+# never redacted as a person: these, plus every city the submission itself lists as an office, are
+# passed to Presidio as an allow-list and checked again on each PERSON hit.
+INDIAN_PLACES = {
+    "agra", "ahmedabad", "ajmer", "aligarh", "allahabad", "amravati", "amritsar", "aurangabad", "bangalore",
+    "bareilly", "belgaum", "bengaluru", "bhavnagar", "bhilai", "bhiwandi", "bhopal", "bhubaneswar", "bikaner",
+    "chandigarh", "chennai", "coimbatore", "cuttack", "dehradun", "delhi", "new delhi", "dhanbad", "durgapur",
+    "erode", "faridabad", "firozabad", "gandhinagar", "ghaziabad", "goa", "gorakhpur", "gulbarga", "guntur",
+    "gurgaon", "gurugram", "guwahati", "gwalior", "howrah", "hubli", "dharwad", "hyderabad", "indore",
+    "jabalpur", "jaipur", "jalandhar", "jalgaon", "jammu", "jamnagar", "jamshedpur", "jhansi", "jodhpur",
+    "kalyan", "kanpur", "kochi", "cochin", "kolhapur", "kolkata", "calcutta", "kota", "kozhikode", "lucknow",
+    "ludhiana", "madurai", "malegaon", "mangalore", "mangaluru", "meerut", "mira bhayandar", "moradabad",
+    "mumbai", "bombay", "mysore", "mysuru", "nagpur", "nanded", "nashik", "nasik", "navi mumbai", "nellore",
+    "noida", "greater noida", "patna", "pimpri", "chinchwad", "pondicherry", "puducherry", "pune", "raipur",
+    "rajkot", "ranchi", "rourkela", "salem", "sangli", "satara", "secunderabad", "siliguri", "solapur",
+    "srinagar", "surat", "thane", "thiruvananthapuram", "trivandrum", "tiruchirappalli", "trichy",
+    "tirupati", "tiruppur", "udaipur", "ujjain", "vadodara", "baroda", "varanasi", "vasai", "vijayawada",
+    "visakhapatnam", "vizag", "warangal", "hosur", "manesar", "sriperumbudur", "chakan", "talegaon",
+    "andhra pradesh", "assam", "bihar", "chhattisgarh", "gujarat", "haryana", "himachal pradesh",
+    "jharkhand", "karnataka", "kerala", "madhya pradesh", "maharashtra", "odisha", "punjab", "rajasthan",
+    "tamil nadu", "telangana", "uttar pradesh", "uttarakhand", "west bengal", "india",
+}
 BUSINESS_ROLE = re.compile(r"(director|founder|ceo|cto|cfo|managing|chairman|partner|proposer|broker)", re.I)
 _FALLBACK = [
     (re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+"), "<EMAIL_ADDRESS>"),
@@ -67,7 +86,18 @@ def engine_name() -> str:
     return "presidio" if _engines() else "regex-fallback"
 
 
-def redact_text(text: str) -> str:
+def _is_place(span: str, extra: set[str]) -> bool:
+    words = re.sub(r"[^a-z ]", " ", span.lower()).split()
+    if not words:
+        return False
+    joined = " ".join(words)
+    places = INDIAN_PLACES | extra
+    return joined in places or all(w in places for w in words)
+
+
+def redact_text(text: str, known_places: set[str] | None = None) -> str:
+    """Redact personal data. known_places: cities the submission lists as offices (never redacted)."""
+    extra = {p.lower() for p in (known_places or set())}
     if not text.strip():
         return text
     eng = _engines()
@@ -76,10 +106,14 @@ def redact_text(text: str) -> str:
             text = pat.sub(rep, text)
         return text
     analyzer, anonymizer = eng
-    results = analyzer.analyze(text=text, language="en", entities=ENTITIES)
+    allow = sorted({p.title() for p in INDIAN_PLACES | extra} | {p.upper() for p in INDIAN_PLACES | extra}
+                   | INDIAN_PLACES | extra)
+    results = analyzer.analyze(text=text, language="en", entities=ENTITIES, allow_list=allow)
     keep = []
     for r in results:
         if r.entity_type == "PERSON":
+            if _is_place(text[r.start:r.end], extra):
+                continue  # a place name is never a person
             line_start = text.rfind("\n", 0, r.start) + 1
             line = text[line_start:text.find("\n", r.end) if "\n" in text[r.end:] else len(text)]
             if BUSINESS_ROLE.search(line) or r.score < 0.6:
