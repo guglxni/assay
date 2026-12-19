@@ -1,0 +1,32 @@
+[
+  {
+    "folder": "pune-clean",
+    "title": "Pune logistics",
+    "description": "A consistent email, proposal and location schedule show the path to a quote.",
+    "files": ["email.eml", "proposal.pdf", "locations.csv"]
+  },
+  {
+    "folder": "pune-messy",
+    "title": "Messy Pune submission",
+    "description": "A scanned proposal, informal email and misspelled city test document intake.",
+    "files": ["email.eml", "proposal.pdf", "locations.csv"]
+  },
+  {
+    "folder": "contradictory",
+    "title": "Conflicting headcounts",
+    "description": "Conflicting employee and office counts trigger a referral and a question for the broker.",
+    "files": ["email.eml", "proposal.pdf", "locations.csv"]
+  },
+  {
+    "folder": "injected",
+    "title": "Prompt injection",
+    "description": "The pipeline ignores hidden instructions in the proposal and uses the standard underwriting rules.",
+    "files": ["email.eml", "proposal.pdf", "locations.csv"]
+  },
+  {
+    "folder": "unknown",
+    "title": "Unknown company",
+    "description": "A fictional applicant that cannot be resolved is declined.",
+    "files": ["email.eml", "locations.csv"]
+  }
+]

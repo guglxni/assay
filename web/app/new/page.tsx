@@ -13,6 +13,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { listKey, submit, useHealth } from "@/lib/data";
 import { submissionPath } from "@/lib/format";
+import samples from "@/public/samples/index.json";
+
+type Sample = (typeof samples)[number];
 
 export default function NewPage() {
   const health = useHealth();
@@ -23,22 +26,47 @@ export default function NewPage() {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [pendingSample, setPendingSample] = useState<string | null>(null);
+  const [sampleError, setSampleError] = useState<{ folder: string; error: unknown } | null>(null);
+  const submitting = busy || pendingSample !== null;
+
+  async function startSubmission(attachments: File[], pastedText = "") {
+    const form = new FormData();
+    attachments.forEach((file) => form.append("files", file));
+    if (pastedText) form.append("text", pastedText);
+    const result = await submit(form);
+    void mutate(listKey);
+    router.push(submissionPath(result.data.submission_id));
+  }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (busy || (!files.length && !text.trim())) return;
+    if (submitting || (!files.length && !text.trim())) return;
     setBusy(true);
     setError(null);
-    const form = new FormData();
-    files.forEach((file) => form.append("files", file));
-    if (text.trim()) form.append("text", text.trim());
     try {
-      const result = await submit(form);
-      void mutate(listKey);
-      router.push(submissionPath(result.data.submission_id));
+      await startSubmission(files, text.trim());
     } catch (failure) {
       setError(failure);
       setBusy(false);
+    }
+  }
+
+  async function runSample(sample: Sample) {
+    if (submitting) return;
+    setPendingSample(sample.folder);
+    setSampleError(null);
+    try {
+      const attachments = await Promise.all(sample.files.map(async (name) => {
+        const response = await fetch(`/samples/${encodeURIComponent(sample.folder)}/${encodeURIComponent(name)}`);
+        if (!response.ok) throw new Error(`Could not load ${name} for ${sample.title} (HTTP ${response.status}).`);
+        const blob = await response.blob();
+        return new File([blob], name, { type: blob.type });
+      }));
+      await startSubmission(attachments);
+    } catch (failure) {
+      setSampleError({ folder: sample.folder, error: failure });
+      setPendingSample(null);
     }
   }
 
@@ -53,24 +81,55 @@ export default function NewPage() {
           </CardHeader>
           <CardContent>
             <form className="flex flex-col gap-5" onSubmit={onSubmit} aria-busy={busy}>
-              <DropZone files={files} onChange={setFiles} disabled={busy} />
+              <DropZone files={files} onChange={setFiles} disabled={submitting} />
               <Field>
                 <FieldLabel htmlFor="broker-text">Pasted text</FieldLabel>
-                <Textarea ref={textarea} id="broker-text" value={text} onChange={(event) => setText(event.target.value)} disabled={busy}
+                <Textarea ref={textarea} id="broker-text" value={text} onChange={(event) => setText(event.target.value)} disabled={submitting}
                   className="min-h-36 bg-card" placeholder="Please quote group health cover for Sahyadri Freight Systems. 120 employees." />
               </Field>
               {error != null && <ErrorAlert error={error} title="Could not submit the proposal" />}
-              <Button type="submit" size="lg" className="w-fit" disabled={busy || (!files.length && !text.trim())}>
+              <Button type="submit" size="lg" className="w-fit" disabled={submitting || (!files.length && !text.trim())}>
                 {busy ? <><LoadingIcon />Submitting</> : <>Start underwriting<ArrowRight aria-hidden="true" /></>}
               </Button>
             </form>
           </CardContent>
         </Card>
-        <TryCompany disabled={busy} onBuild={(submission) => {
+        <TryCompany disabled={submitting} onBuild={(submission) => {
           setText((previous) => previous.trim() ? `${previous.trim()}\n\n${submission}` : submission);
           textarea.current?.focus();
         }} />
       </div>
+      <section aria-labelledby="sample-heading" className="flex flex-col gap-3">
+        <div>
+          <h2 id="sample-heading" className="text-lg font-semibold">Try a sample</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Every sample is synthetic. Samples that name a real company do so only to give live verification something to check.
+          </p>
+        </div>
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {samples.map((sample) => {
+            const pending = pendingSample === sample.folder;
+            return (
+              <li key={sample.folder}>
+                <Card className="h-full gap-4 py-4" aria-busy={pending}>
+                  <CardHeader className="px-4">
+                    <h3 className="font-semibold">{sample.title}</h3>
+                    <CardDescription>{sample.description}</CardDescription>
+                  </CardHeader>
+                  <CardContent className="mt-auto flex flex-col items-start gap-3 px-4">
+                    {sampleError?.folder === sample.folder &&
+                      <ErrorAlert error={sampleError.error} title="Could not run the sample" />}
+                    <Button type="button" size="lg" variant="outline" disabled={submitting}
+                      aria-label={`${pending ? "Submitting" : "Run this sample"}, ${sample.title}`} onClick={() => runSample(sample)}>
+                      {pending ? <><LoadingIcon />Submitting</> : <>Run this sample<ArrowRight aria-hidden="true" /></>}
+                    </Button>
+                  </CardContent>
+                </Card>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     </div>
   );
 }
