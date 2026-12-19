@@ -31,3 +31,15 @@ The ContextCon Build rules allow open source libraries if you disclose what you 
 - Crustdata API (company identify, enrich, person search, web search, watcher)
 - GLEIF LEI data (if used)
 - An LLM chosen by the user through LiteLLM (bring your own key); the model used for the demo is named in the README's "Models and tools"
+
+## Frontend (web/, npm)
+
+| Package | Licence | Use |
+| --- | --- | --- |
+| next, react, react-dom | MIT | App Router frontend |
+| tailwindcss, @tailwindcss/postcss, tw-animate-css | MIT | Styling |
+| radix-ui (shadcn/ui primitives), class-variance-authority (Apache-2.0), lucide-react (ISC) | MIT / Apache-2.0 / ISC | Components and icons |
+| swr | MIT | Data fetching |
+| react-markdown | MIT | Rendering the quote letter |
+| geist | OFL-1.1 | Fonts |
+| eslint, eslint-config-next, typescript (Apache-2.0), @types/* | MIT / Apache-2.0 | Lint and typecheck |
