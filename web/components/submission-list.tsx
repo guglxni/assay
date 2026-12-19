@@ -2,15 +2,17 @@
 
 import { cn } from "cn";
 import Link from "next/link";
+import { SystemHealth } from "@/app/dashboard/system-health";
+import { WorkspaceTour } from "@/components/onboarding/workspace-tour";
 import { useRef, useState } from "react";
 import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, Clock3, GitFork, Minus, Plus, Search, TriangleAlert } from "lucide-react";
-import { EmptyPanel, ErrorAlert, IllustrativeRate, LoadingPanel, PageTitle } from "@/components/shared";
+import { EmptyPanel, ErrorAlert, IllustrativeRate, LoadingPanel } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useSubmission, useSubmissions } from "@/lib/data";
-import { copyText, dateTime, money, outcomeLabels, statusLabels, submissionPath } from "@/lib/format";
+import { copyText, dateTime, money, number, outcomeLabels, statusLabels, submissionPath } from "@/lib/format";
 import type { FactState, Outcome, Score, Status, SubmissionSummary } from "@/lib/types";
 
 const outcomes = {
@@ -49,11 +51,17 @@ export function StatusText({ status }: { status: Status }) {
 }
 
 const pageSize = 12;
-const newSubmission = <Button size="lg" className="h-auto min-h-10 max-w-full py-2 whitespace-normal" asChild><Link href="/new"><Plus aria-hidden="true" />New submission</Link></Button>;
+function NewSubmission({ id }: { id?: string }) {
+  return <Button size="lg" className="h-auto min-h-10 max-w-full py-2 whitespace-normal" asChild>
+    <Link id={id} href="/new"><Plus aria-hidden="true" />New submission</Link>
+  </Button>;
+}
 
 export function SubmissionsList() {
   const request = useSubmissions();
   const rows = request.data?.data;
+  const counts = { quote: 0, refer: 0, decline: 0, pending: 0 };
+  for (const row of rows ?? []) counts[row.outcome ?? "pending"]++;
   const searchInput = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
   const [outcome, setOutcome] = useState("all");
@@ -77,11 +85,15 @@ export function SubmissionsList() {
 
   return (
     <div className="flex flex-col gap-6 sm:gap-7">
-      <PageTitle title="Submission queue" action={newSubmission} demo={request.data?.demo} />
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 id="queue-heading" className="w-fit min-w-0 max-w-full wrap-anywhere text-[2rem] leading-[1.05] font-medium tracking-[-.02em] sm:text-[2.625rem]">Submission queue</h1>
+        <div className="flex flex-wrap gap-2"><WorkspaceTour page="dashboard" /><NewSubmission id="new-submission" /></div>
+      </header>
+      <SystemHealth />
       {request.error && <ErrorAlert error={request.error} title="Could not load submissions" retry={() => void request.mutate()} />}
       <section className="surface min-w-0" aria-label="Submissions">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b p-4 sm:px-5">
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <div id="queue-filters" className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <div className="relative min-w-0 flex-1 basis-32 sm:w-64 sm:basis-auto">
               <Search className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" aria-hidden="true" />
               <Input ref={searchInput} type="search" aria-label="Search submissions" placeholder="Search" className="h-10 bg-card pl-9"
@@ -90,17 +102,22 @@ export function SubmissionsList() {
             <select className="native-select max-w-full shrink-0" aria-label="Filter by decision" value={outcome}
               onChange={(event) => { setOutcome(event.target.value); setPageIndex(0); }}>
               <option value="all">All decisions</option><option value="quote">Quote</option><option value="refer">Refer</option>
-              <option value="decline">Decline</option><option value="pending">Pending</option>
+              <option value="decline">Decline</option><option value="pending">No decision</option>
             </select>
           </div>
           <span className="text-sm text-muted-foreground" role="status">
             {rows && (matchCount === rows.length ? `${rows.length} ${rows.length === 1 ? "submission" : "submissions"}` : `${matchCount} of ${rows.length} submissions`)}
           </span>
         </div>
+        {rows && <dl aria-label="Decision counts" className="flex flex-wrap gap-x-5 gap-y-2 border-b px-4 py-2 text-sm text-muted-foreground sm:px-5">
+          {(["quote", "refer", "decline", "pending"] as const).map((key) => <div key={key} className="flex gap-1.5">
+            <dt>{key === "pending" ? "No decision" : outcomeLabels[key]}</dt><dd className="font-medium text-foreground tabular-nums">{number(counts[key])}</dd>
+          </div>)}
+        </dl>}
         {!rows && !request.error && <div className="p-4"><LoadingPanel label="Loading submissions" /></div>}
         {visible.length > 0 ? <SubmissionTable rows={visible} /> : rows && <EmptyPanel title={rows.length ? "No matching submissions" : "No submissions yet"}
-          detail={rows.length ? undefined : "Upload a proposal or paste a broker email to start a run."}
-          action={rows.length ? <Button size="lg" variant="outline" onClick={clearFilters}>Clear filters</Button> : newSubmission} />}
+          detail={rows.length ? undefined : "Upload broker files, choose a sample, or enter a company name."}
+          action={rows.length ? <Button size="lg" variant="outline" onClick={clearFilters}>Clear filters</Button> : <NewSubmission />} />}
         {visible.length > 0 && <footer className="flex flex-wrap items-center justify-between gap-4 border-t px-4 py-3 sm:px-5">
           <ul aria-label="Fact states" className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-[var(--ink-2)]">
             {states.map(({ id, label, Icon }) => (

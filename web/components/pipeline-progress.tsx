@@ -6,8 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { motion, useReducedMotion } from "motion/react";
 import { safeMessage } from "@/lib/api";
-import { dateTime, display } from "@/lib/format";
-import { stepNames, type Step, type StepName } from "@/lib/types";
+import { dateTime, display, label } from "@/lib/format";
+import { stepNames, type Step, type StepName, type Submission } from "@/lib/types";
 
 const stepLabels: Record<StepName, string> = {
   intake: "Read submission", resolve: "Find company", verify: "Check claims",
@@ -26,14 +26,34 @@ const stepStatus = {
   pending: { Icon: Circle, label: "Pending" },
 };
 
-export function PipelineProgress({ steps, active, connection, streamIssue, resume, resuming, needsKey, onSettings }: {
-  steps: Step[]; active: boolean; connection: "connecting" | "live" | "reconnecting"; streamIssue: string | null;
+const modelSteps: Record<string, StepName | undefined> = {
+  extract: "intake", tiebreak: "resolve", safe_judge: "verify", verify_tool_select: "verify", write: "issue",
+};
+
+type ModelCall = Submission["llm_calls"][number];
+
+function Models({ calls }: { calls: ModelCall[] }) {
+  return calls.length ? <ul className="mt-1 space-y-1 text-xs text-muted-foreground">
+    {calls.map((call, index) => {
+      const at = dateTime(call.at);
+      return <li key={`${call.at}-${index}`} className="wrap-anywhere">
+        <span className="font-medium text-foreground">{safeMessage(call.model || "Model not reported")}</span>
+        {` · ${label(call.purpose)} · ${call.ok ? "Succeeded" : "Failed"}`}{at && ` · ${at} IST`}
+        {call.error && <span className="block text-destructive">{safeMessage(call.error)}</span>}
+      </li>;
+    })}
+  </ul> : <p className="mt-1 text-xs text-muted-foreground">No model call recorded.</p>;
+}
+
+export function PipelineProgress({ steps, llmCalls, active, connection, streamIssue, resume, resuming, needsKey, onSettings }: {
+  steps: Step[]; llmCalls?: ModelCall[]; active: boolean; connection: "connecting" | "live" | "reconnecting"; streamIssue: string | null;
   resume?: () => void; resuming: boolean; needsKey: boolean; onSettings: () => void;
 }) {
   const reducedMotion = useReducedMotion();
   const lookup = new Map(steps.map((step) => [step.name, step]));
   const completed = stepNames.filter((name) => lookup.get(name)?.status === "done").length;
-  const hasDetails = steps.some((step) => step.summary || step.error || step.started_at || step.finished_at);
+  const unknownCalls = llmCalls?.filter(({ purpose }) => !modelSteps[purpose]) ?? [];
+  const hasDetails = Boolean(llmCalls?.length) || steps.some((step) => step.summary || step.error || step.started_at || step.finished_at);
   const connectionLabel = { connecting: "Connecting", live: "Live updates", reconnecting: "Reconnecting" }[connection];
 
   return (
@@ -79,14 +99,19 @@ export function PipelineProgress({ steps, active, connection, streamIssue, resum
           <dl className="mt-3 grid gap-2 lg:grid-cols-2">
             {stepNames.map((name) => {
               const step = lookup.get(name);
-              if (!step || !(step.summary || step.error || step.started_at || step.finished_at)) return null;
-              const at = dateTime(step.finished_at ?? step.started_at);
+              const calls = llmCalls?.filter(({ purpose }) => modelSteps[purpose] === name) ?? [];
+              if (!calls.length && !(step?.summary || step?.error || step?.started_at || step?.finished_at)) return null;
+              const at = dateTime(step?.finished_at ?? step?.started_at);
               return <div key={name} className="rounded-md border p-2.5">
                 <dt className="font-medium">{stepLabels[name]}</dt>
-                {step.summary != null && <dd className="mt-0.5 break-words text-muted-foreground">{safeMessage(display(step.summary))}</dd>}
-                <dd className="mt-0.5 text-xs text-muted-foreground">Attempt {step.attempt}{at ? ` · ${at} IST` : ""}</dd>
+                {step?.summary != null && <dd className="mt-0.5 break-words text-muted-foreground">{safeMessage(display(step.summary))}</dd>}
+                {step && <dd className="mt-0.5 text-xs text-muted-foreground">Attempt {step.attempt}{at ? ` · ${at} IST` : ""}</dd>}
+                {llmCalls && <dd><Models calls={calls} /></dd>}
               </div>;
             })}
+            {!!unknownCalls.length && <div className="rounded-md border p-2.5">
+              <dt className="font-medium">Model calls without a step</dt><dd><Models calls={unknownCalls} /></dd>
+            </div>}
           </dl>
         </details>}
       </div>}

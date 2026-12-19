@@ -8,14 +8,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { answerSubmission } from "@/lib/data";
+import { apiPath, postJson } from "@/lib/api";
 import { copyText, label } from "@/lib/format";
 import type { AnswerResult, Question } from "@/lib/types";
 
 const numericFields = new Set(["headcount", "office_count", "founded_year", "sum_insured"]);
 
-export function BrokerAnswerPanel({ id, question, demo, waiting, onRecorded }: {
-  id: string; question: Question; demo: boolean; waiting: boolean; onRecorded: (result: AnswerResult) => void;
+export function BrokerAnswerPanel({ id, question, waiting, onRecorded }: {
+  id: string; question: Question; waiting: boolean; onRecorded: (result: AnswerResult) => void;
 }) {
   const formId = useId();
   const [submitting, setSubmitting] = useState(false);
@@ -35,7 +35,7 @@ export function BrokerAnswerPanel({ id, question, demo, waiting, onRecorded }: {
     setSubmitting(true);
     setError(null);
     try {
-      const result = await answerSubmission(id, { field: question.field, fact_id: question.fact_id, value, note: note || undefined }, demo);
+      const result = await postJson<AnswerResult>(`${apiPath(id)}/answer`, { field: question.field, fact_id: question.fact_id, value, note: note || undefined });
       onRecorded(result);
     } catch (failure) {
       setError(failure);
@@ -51,7 +51,7 @@ export function BrokerAnswerPanel({ id, question, demo, waiting, onRecorded }: {
         <CardDescription id={`${formId}-evidence`}>Verification checks the answer against independent evidence.</CardDescription>
       </CardHeader>
       <CardContent>
-        <p id={`${formId}-question`} className="mb-4 text-sm font-medium">{copyText(question.text)}</p>
+        <p id={`${formId}-question`} className="sr-only">{copyText(question.text)}</p>
         <form onSubmit={submit} aria-busy={busy} className="flex flex-col gap-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field className="gap-1.5">

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { testWatchDelivery } from "@/lib/data";
+import { apiPath, postJson } from "@/lib/api";
 import { copyText, dateTime, display, label, money, shortFact, sourceLine } from "@/lib/format";
 import type { WatchEvent, WatchResult, WatchSuggestion } from "@/lib/types";
 
@@ -38,19 +38,22 @@ function Suggestion({ suggestion }: { suggestion: WatchSuggestion }) {
   );
 }
 
-function EventSummary({ event }: { event: WatchEvent }) {
+function EventSummary({ event, showStates = true }: { event: WatchEvent; showStates?: boolean }) {
   const { observation } = event;
   const at = dateTime(observation.fetched_at);
   return <>
     <p className="text-sm font-medium">{label(event.field)} · {shortFact(event.fact_id)} · {display(observation.value)} · Revision {event.revision}</p>
     <p className="text-xs text-muted-foreground">
-      Watcher test{at && `, fetched ${at} IST`}{observation.support_quote && ` · ${copyText(observation.support_quote)}`}
+      Watcher test{at ? `, fetched ${at} IST` : ", fetch time not reported"}{observation.support_quote && ` · ${copyText(observation.support_quote)}`}
     </p>
+    {showStates && <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      <FactStateBadge state={event.old_state} /><span>to</span><FactStateBadge state={event.new_state} />
+    </div>}
   </>;
 }
 
-export function WatcherPanel({ id, demo, canDeliver, events, refresh }: {
-  id: string; demo: boolean; canDeliver: boolean; events: WatchEvent[]; refresh: () => Promise<unknown>;
+export function WatcherPanel({ id, canDeliver, events, refresh }: {
+  id: string; canDeliver: boolean; events: WatchEvent[]; refresh: () => Promise<unknown>;
 }) {
   const formId = useId();
   const [submitting, setSubmitting] = useState(false);
@@ -74,7 +77,7 @@ export function WatcherPanel({ id, demo, canDeliver, events, refresh }: {
     setSubmitting(true);
     setError(null);
     try {
-      setResponse(await testWatchDelivery(id, { field: "headcount", new_value: Number(count), source_note: sourceNote }, demo));
+      setResponse(await postJson<WatchResult>(`${apiPath(id)}/watch/test`, { field: "headcount", new_value: Number(count), source_note: sourceNote }));
     } catch (failure) {
       setError(failure);
       return;
@@ -95,12 +98,12 @@ export function WatcherPanel({ id, demo, canDeliver, events, refresh }: {
           <div className="grid gap-3 sm:grid-cols-2">
             <Field className="gap-1.5">
               <FieldLabel htmlFor={`${formId}-headcount`}>Simulated headcount</FieldLabel>
-              <Input id={`${formId}-headcount`} name="headcount" defaultValue="180" required inputMode="numeric"
+              <Input id={`${formId}-headcount`} name="headcount" required inputMode="numeric"
                 maxLength={16} autoComplete="off" disabled={submitting} className="min-h-10" />
             </Field>
             <Field className="gap-1.5">
               <FieldLabel htmlFor={`${formId}-source`}>Source note</FieldLabel>
-              <Input id={`${formId}-source`} name="source_note" defaultValue="watcher test" required
+              <Input id={`${formId}-source`} name="source_note" required
                 maxLength={1000} autoComplete="off" disabled={submitting} className="min-h-10" />
             </Field>
           </div>
@@ -111,7 +114,7 @@ export function WatcherPanel({ id, demo, canDeliver, events, refresh }: {
         </form> : <p className="text-sm text-muted-foreground">A priced quote with one headcount fact is required to simulate a change.</p>}
         <div aria-live="polite" className="flex flex-col gap-3">
           {latest ? <>
-            {!awaitingEvent && latestEvent && <div><EventSummary event={latestEvent} /></div>}
+            {!awaitingEvent && latestEvent && <div className="space-y-1"><EventSummary event={latestEvent} showStates={!latest.suggestion} /></div>}
             {latest.suggestion ? <Suggestion suggestion={latest.suggestion} />
               : <p className="text-sm text-muted-foreground">No suggestion. The illustrative premium change is 5% or less.</p>}
           </> : <p className="text-sm text-muted-foreground">No test deliveries yet.</p>}
@@ -121,10 +124,7 @@ export function WatcherPanel({ id, demo, canDeliver, events, refresh }: {
           <ul className="divide-y">
             {earlier.map((event) => <li key={event.watch_event_id} className="flex flex-col gap-1 py-2.5 last:pb-0">
               <EventSummary event={event} />
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <FactStateBadge state={event.old_state} /><span>to</span><FactStateBadge state={event.new_state} />
-                <span>{event.suggestion ? `${percent(event.suggestion.delta_pct)} illustrative premium change` : "No suggestion"}</span>
-              </div>
+              <p className="text-xs text-muted-foreground">{event.suggestion ? `${percent(event.suggestion.delta_pct)} illustrative premium change` : "No suggestion"}</p>
             </li>)}
           </ul>
         </section>}

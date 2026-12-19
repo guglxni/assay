@@ -6,18 +6,18 @@ import { ArrowUpRight, Check, CircleCheck, CircleX, Copy, FileText, MessageSquar
 import NumberFlow from "@number-flow/react";
 import { useReducedMotion } from "motion/react";
 import { FactStateBadge, RuleChip } from "@/components/evidence";
-import { DemoBadge, EmptyPanel, IllustrativeRate } from "@/components/shared";
+import { EmptyPanel, IllustrativeRate } from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FactLink, type OpenFact } from "@/components/worksheet-table";
-import { copyText, display, label, money, outcomeLabels, statusLabels, shortFact, sourceLine, submissionPath } from "@/lib/format";
-import type { Decision, Fact, Question, Submission } from "@/lib/types";
+import { copyText, display, label, money, outcomeLabels, statusLabels, safeLink, shortFact, sourceLine, submissionPath } from "@/lib/format";
+import type { Decision, DecisionRule, Fact, Question, Submission } from "@/lib/types";
 
 const icons = { quote: CircleCheck, refer: ShieldAlert, decline: CircleX };
 const premiumFormat = { maximumFractionDigits: 4 };
 
-export function DecisionBanner({ run, inProgress, demo }: { run: Submission; inProgress: boolean; demo: boolean }) {
+export function DecisionBanner({ run, inProgress }: { run: Submission; inProgress: boolean }) {
   const reduceMotion = useReducedMotion();
   const outcome = inProgress ? null : run.decision?.outcome;
   const Icon = outcome ? icons[outcome] : null;
@@ -36,7 +36,6 @@ export function DecisionBanner({ run, inProgress, demo }: { run: Submission; inP
             {Icon && <Icon aria-hidden="true" size={16} />}
             {outcome ? outcomeLabels[outcome] : inProgress ? "Underwriting in progress" : statusLabels[run.status]}
           </span>
-          {demo && <DemoBadge />}
           {letter && <Link href={`${submissionPath(run.submission_id)}/letter`} className="text-link">
             <FileText aria-hidden="true" size={15} />Quote letter<ArrowUpRight aria-hidden="true" size={13} />
           </Link>}
@@ -63,7 +62,7 @@ export function QuestionCard({ question, fact, draft, openFact }: { question: Qu
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2"><MessageSquare className="size-4 text-primary" aria-hidden="true" />The one question</CardTitle>
+        <CardTitle className="flex items-center gap-2"><MessageSquare className="size-4 text-primary" aria-hidden="true" />Broker question</CardTitle>
         <CardDescription>Draft for the broker</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -95,27 +94,55 @@ export function QuestionCard({ question, fact, draft, openFact }: { question: Qu
           {copyState === "error" && <p className="px-3 pt-2 text-sm text-destructive" role="alert">Clipboard unavailable. Select the draft to copy it.</p>}
           <pre className="p-3 font-sans text-sm leading-relaxed">{copyText(draft)}</pre>
         </section>}
+        {!draft && <p className="text-sm text-muted-foreground">No broker email draft is available.</p>}
       </CardContent>
     </Card>
   );
 }
 
-export function DecisionPanel({ decision, facts, draft, openFact }: {
-  decision: Decision | null; facts: Fact[]; draft?: string | null; openFact: OpenFact;
+type ScreeningRule = DecisionRule & {
+  evidence?: { matched_name?: string; query?: string; entity_id?: string; dataset?: string; score?: number; url?: string }[];
+};
+
+export function DecisionPanel({ decision, facts, openFact }: {
+  decision: Decision | null; facts: Fact[]; openFact: OpenFact;
 }) {
   if (!decision) return <div className="surface"><EmptyPanel title="Decision pending" detail="The decision appears here when the guidelines have been evaluated." /></div>;
   const factIds = new Set(facts.map(({ fact_id }) => shortFact(fact_id)));
-  const questionFact = decision.question?.fact_id;
+  const rules = decision.rules_fired as ScreeningRule[] | undefined;
+  const screened = rules?.find(({ rule_id }) => rule_id === "N-SANC-01");
+  const match = rules?.find(({ rule_id }) => rule_id === "R-SANC-01");
 
   return (
     <div className="flex flex-col gap-3">
       <Card>
         <CardHeader><CardTitle>Decision reasons</CardTitle></CardHeader>
         <CardContent>
-          {decision.rules_fired?.length ? <ul className="flex flex-col divide-y">
-            {decision.rules_fired.map((rule, i) => <li key={`${rule.rule_id}-${i}`} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
-              <div className="flex flex-wrap items-center gap-2"><RuleChip rule={rule} /><p className="text-sm font-medium">{copyText(rule.text)}</p></div>
-              {rule.detail != null && <p className="text-sm text-muted-foreground">{display(rule.detail)}</p>}
+          <div className="mb-3 rounded-md border bg-background p-3 text-sm">
+            <h3 className="font-semibold">Sanctions screening</h3>
+            <p className="mt-1 text-muted-foreground">{match ? "Possible match. A person must review."
+              : !screened ? "No screening result recorded."
+              : typeof screened.detail === "string" && screened.detail.startsWith("Screened against:") ? "Screening recorded. No possible match was reported."
+              : "No completed screening was reported. See the screening rule below."}</p>
+          </div>
+          {rules?.length ? <ul className="flex flex-col divide-y">
+            {rules.map((rule, i) => <li key={`${rule.rule_id}-${i}`} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
+              <div className="flex flex-wrap items-center gap-2"><RuleChip rule={rule} /><p className="text-sm font-medium">{copyText(rule.text)}</p>
+                {rule.outcome && <span className="text-xs text-muted-foreground">{label(rule.outcome)}</span>}
+              </div>
+              <p className="wrap-anywhere text-sm text-muted-foreground">{rule.detail == null ? "No additional detail recorded." : display(rule.detail)}</p>
+              {!!rule.evidence?.length && <ul className="space-y-1 text-sm">
+                {rule.evidence.map((hit, index) => {
+                  const url = safeLink(hit.url);
+                  const name = hit.matched_name ?? hit.entity_id ?? "Match details";
+                  return <li key={`${hit.entity_id}-${index}`} className="flex flex-wrap gap-x-2 wrap-anywhere">
+                    {url ? <a href={url} className="text-link underline" target="_blank" rel="noreferrer">{copyText(name)}</a> : <span>{copyText(name)}</span>}
+                    {hit.query && <span className="text-muted-foreground">Screened name {copyText(hit.query)}</span>}
+                    {hit.dataset && <span className="text-muted-foreground">{copyText(hit.dataset)}</span>}
+                    {hit.score != null && <span className="text-muted-foreground">Match score {display(hit.score)}</span>}
+                  </li>;
+                })}
+              </ul>}
               {!!rule.facts?.length && <ul className="flex flex-col gap-1">
                 {rule.facts.map((fact) => <li key={fact.fact_id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                   {factIds.has(shortFact(fact.fact_id)) ? <FactLink id={fact.fact_id} openFact={openFact} /> : <span className="font-mono text-xs">{shortFact(fact.fact_id)}</span>}
@@ -127,8 +154,6 @@ export function DecisionPanel({ decision, facts, draft, openFact }: {
           </ul> : <p className="text-sm text-muted-foreground">No rule details were recorded.</p>}
         </CardContent>
       </Card>
-      {decision.outcome === "refer" && decision.question && <QuestionCard question={decision.question}
-        fact={questionFact ? facts.find(({ fact_id }) => shortFact(fact_id) === shortFact(questionFact)) : undefined} draft={draft} openFact={openFact} />}
     </div>
   );
 }
