@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ErrorAlert, IllustrativeRate } from "@/components/shared";
@@ -24,7 +23,7 @@ export function RevisionHistory({ id, revision, recordId, demo }: {
           {history.data.map((quote) => <li key={quote.quote_id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                <span>Revision {quote.revision}</span><Badge variant="outline">Superseded</Badge>
+                <span>Revision {quote.revision}</span><span className="text-muted-foreground">Superseded</span>
               </div>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
                 <span className="break-all font-mono text-xs">{quote.quote_id}</span><span>{outcomeLabels[quote.outcome]}</span>

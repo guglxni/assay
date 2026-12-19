@@ -1,34 +1,33 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { cn } from "cn";
-import { AlertTriangle, ArrowUpRight, Building2, Check, CircleHelp, Clock3, GitCompareArrows, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowsUpFromLine, ArrowUpRight, Check, ChevronRight, CircleHelp, Clock3, GitCompareArrows, Minus } from "lucide-react";
+import { AnimatePresence, motion, useAnimate, useReducedMotion } from "motion/react";
+import { RecordToken } from "@/components/record-panel";
 import { EmptyPanel } from "@/components/shared";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { copyText, dateTime, display, evidenceAnchor, label, money, safeLink, shortFact, sourceLine } from "@/lib/format";
+import { copyText, dateTime, display, evidenceAnchor, label, money, safeLink, shortFact, sourceLine, sourceName } from "@/lib/format";
 import { readSession, writeSession } from "@/lib/session";
 import type { Company, DecisionRule, Fact, FactState, Provenance, Score, Submission } from "@/lib/types";
 
 const states = {
-  verified: { label: "Verified", icon: Check, color: "bg-emerald-50 text-emerald-700 ring-emerald-200" },
-  differs: { label: "Differs", icon: X, color: "bg-rose-50 text-rose-700 ring-rose-200" },
-  unverifiable: { label: "Could not verify", icon: CircleHelp, color: "bg-zinc-100 text-zinc-600 ring-zinc-200" },
-  stale: { label: "Stale", icon: Clock3, color: "bg-amber-50 text-amber-800 ring-amber-200" },
-  conflicting: { label: "Conflicting", icon: GitCompareArrows, color: "bg-violet-50 text-violet-700 ring-violet-200" },
+  verified: { label: "Verified", icon: Check },
+  differs: { label: "Differs", icon: ArrowsUpFromLine },
+  unverifiable: { label: "Could not verify", icon: Minus },
+  stale: { label: "Stale", icon: Clock3 },
+  conflicting: { label: "Conflicting", icon: GitCompareArrows },
 };
 
 export function FactStateBadge({ state }: { state: FactState }) {
-  const { icon: Icon, label, color } = states[state];
-  return <Badge className={cn("gap-1.5 border-transparent ring-1 ring-inset", color)}><Icon aria-hidden="true" />{label}</Badge>;
+  const { icon: Icon, label } = states[state];
+  return <span className="assay-state" data-fact-state={state}><Icon aria-hidden="true" />{label}</span>;
 }
 
 export function ProvenanceChip({ provenance }: { provenance: Provenance | null | undefined }) {
@@ -52,7 +51,7 @@ function DisclosureChip({ text, detail, code = false }: { text: string; detail: 
   return (
     <Tooltip open={pinned || undefined} onOpenChange={(open) => { if (!open) setPinned(false); }}>
       <TooltipTrigger asChild>
-        <Badge asChild variant="outline" className={cn("max-w-full cursor-pointer whitespace-normal text-left", code ? "font-mono" : "text-muted-foreground")}>
+        <Badge asChild variant="outline" className={cn("assay-disclosure max-w-full cursor-pointer whitespace-normal text-left", code ? "font-mono" : "text-muted-foreground")}>
           <button type="button" onClick={() => setPinned((value) => !value)} aria-label={`${text}. ${detail}`}>{text}</button>
         </Badge>
       </TooltipTrigger>
@@ -70,29 +69,26 @@ export function ScoreLine({ score }: { score: Score | null }) {
   return <p className="text-sm"><strong className="font-semibold">Verified {score.verified} of {score.total} claims</strong><span className="text-muted-foreground">, materiality-weighted {score.materiality_weighted.toFixed(2)}</span></p>;
 }
 
-export function CompanyCard({ company }: { company: Company | null }) {
-  const resolution = company?.resolution;
+function CompanyCard({ company }: { company: Company | null }) {
+  if (!company) return <p className="text-sm text-[var(--ink-2,#3D424A)]">Company resolution pending.</p>;
+  const { resolution } = company;
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2"><Building2 className="size-4 text-primary" aria-hidden="true" />Company resolution</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        {company ? <>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Value label="Company" value={company.name} />
-            <Value label="Primary domain" value={company.primary_domain} />
-            <Value label="Crustdata company ID" value={company.crustdata_company_id == null ? null : String(company.crustdata_company_id)} />
-            <Value label="Resolution" value={resolution?.method ? label(resolution.method) : null} />
-          </div>
-          {resolution?.confidence != null && <p className="text-sm text-muted-foreground">Resolution confidence {resolution.confidence.toFixed(2)}</p>}
-          {!!resolution?.merge_log?.length && <details className="text-sm">
-            <summary className="w-fit cursor-pointer text-link">Merge log ({resolution.merge_log.length})</summary>
-            <pre className="mt-2 rounded-md bg-muted p-3 text-xs">{copyText(JSON.stringify(resolution.merge_log, null, 2))}</pre>
-          </details>}
-        </> : <p className="text-sm text-muted-foreground">No company record has been resolved yet.</p>}
-      </CardContent>
-    </Card>
+    <details className="assay-company">
+      <summary>
+        <span>Company resolution</span>
+        <span>{copyText(company.primary_domain || company.name || "Unresolved")}</span>
+      </summary>
+      <div className="assay-company-details">
+        <Value label="Resolved company" value={company.name} />
+        <Value label="Crustdata company ID" value={company.crustdata_company_id == null ? null : String(company.crustdata_company_id)} />
+        <Value label="Resolution method" value={resolution?.method ? label(resolution.method) : null} />
+        {resolution?.confidence != null && <Value label="Resolution confidence" value={resolution.confidence.toFixed(2)} />}
+        {!!resolution?.merge_log?.length && <details className="text-sm">
+          <summary className="w-fit cursor-pointer text-link">Merge log ({resolution.merge_log.length})</summary>
+          <pre className="mt-2 text-xs">{copyText(JSON.stringify(resolution.merge_log, null, 2))}</pre>
+        </details>}
+      </div>
+    </details>
   );
 }
 
@@ -105,63 +101,63 @@ function ObservationDetails({ endpoint, fieldPath, value, source, at, snapshot, 
   snapshot: string | null; quote: string | null; url: string | null; confidence?: number | null; weight?: number | null;
 }) {
   const href = safeLink(url);
-  return <div className="flex min-w-0 flex-col gap-3 rounded-lg border p-3">
-    <p className="text-sm font-medium">{sourceLine(source, at)}</p>
-    <div className="grid gap-3 sm:grid-cols-2">
+  return <div className="assay-observation">
+    <p className="font-medium">{sourceLine(source, at)}{dateTime(at) && " IST"}</p>
+    {fieldPath && <p className="break-all font-mono text-xs">{copyText(fieldPath)}</p>}
+    {quote && <blockquote>{copyText(quote)}</blockquote>}
+    <details>
+      <summary>Raw value and source details</summary>
+      <pre className="mt-2 text-xs">{value == null ? "Could not verify" : copyText(JSON.stringify(value, null, 2))}</pre>
       {endpoint && <Value label="Endpoint" value={endpoint} />}
-      {fieldPath && <Value label="Field path" value={fieldPath} />}
+      {snapshot && <div><span className="meta-label">Snapshot hash</span><p><RecordToken value={snapshot} /></p></div>}
       {weight != null && <Value label="Source weight" value={weight.toFixed(2)} />}
       {confidence != null && <Value label="Confidence" value={confidence.toFixed(2)} />}
-    </div>
-    <div>
-      <div className="meta-label">Raw value</div>
-      <pre className="mt-1 rounded-md bg-muted p-2 font-mono text-xs">{value == null ? "Could not verify" : copyText(JSON.stringify(value, null, 2))}</pre>
-    </div>
-    {snapshot && <div><div className="meta-label">Snapshot hash</div><p className="mt-1 break-all font-mono text-xs">{snapshot}</p></div>}
-    {quote && <blockquote className="border-l-2 pl-3 text-sm">{copyText(quote)}</blockquote>}
-    {href && <a href={href} target="_blank" rel="noopener noreferrer" className="text-link flex min-w-0 items-start gap-1 text-sm"><span className="break-all">{href}</span><ArrowUpRight className="size-4 shrink-0" aria-hidden="true" /></a>}
+    </details>
+    {href && <a href={href} target="_blank" rel="noopener noreferrer" className="text-link inline-flex items-center gap-1">Open source <ArrowUpRight size={14} aria-hidden="true" /></a>}
   </div>;
 }
 
-export function SourceSheet({ fact }: { fact: Fact }) {
-  const title = useRef<HTMLHeadingElement>(null);
+function Inspector({ fact, heading }: { fact: Fact; heading: React.RefObject<HTMLHeadingElement | null> }) {
+  const anchor = evidenceAnchor(fact.fact_id);
   return (
-    <Sheet>
-      <SheetTrigger asChild><Button variant="outline" size="sm" className="min-h-10 bg-card">View source</Button></SheetTrigger>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-lg" onOpenAutoFocus={(event) => {
+    <aside className="assay-inspector assay-panel" aria-labelledby="evidence-inspector-heading" id="evidence-inspector">
+      <header>
+        <h3 id="evidence-inspector-heading" tabIndex={-1} ref={heading}>{label(fact.field)}</h3>
+        <FactStateBadge state={fact.state} />
+      </header>
+      <section className="assay-inspector-part">
+        <h4>Submitted claim</h4>
+        <p className="assay-inspector-value">{display(fact.claimed_value)}</p>
+        <div><ProvenanceChip provenance={fact.provenance} /></div>
+        {fact.provenance?.quote && <blockquote>{copyText(fact.provenance.quote)}</blockquote>}
+        {!!fact.provenance?.also_in?.length && <Value label="Also found in" value={fact.provenance.also_in} />}
+        {!!fact.provenance?.variants?.length && <Value label="Variants" value={fact.provenance.variants} />}
+        {fact.provenance?.staff != null && <Value label="Staff" value={fact.provenance.staff} />}
+        {fact.provenance?.approximate && <p>Approximate claim</p>}
+      </section>
+      <section className="assay-inspector-part">
+        <h4>Selected observation</h4>
+        <p className="assay-inspector-value">{display(fact.observed)}</p>
+        <ObservationDetails source={fact.source} at={fact.fetched_at} endpoint={fact.endpoint} fieldPath={fact.field_path}
+          value={fact.observed} snapshot={fact.snapshot_hash} quote={fact.support_quote} url={fact.url} confidence={fact.confidence} />
+        {!!fact.observations?.length && <details className="assay-observation-history">
+          <summary>Observation history ({fact.observations.length})</summary>
+          {fact.observations.map((observation) => <ObservationDetails key={observation.id} source={observation.source} at={observation.fetched_at}
+            endpoint={observation.endpoint} fieldPath={observation.field_path} value={observation.value} snapshot={observation.snapshot_hash}
+            quote={observation.support_quote} url={observation.url} confidence={observation.confidence} weight={observation.weight} />)}
+        </details>}
+      </section>
+      <footer>
+        <div className="min-w-0"><span className="meta-label">State rule</span><p className="break-words">{display(fact.rule)}</p></div>
+        <OverrideDialog key={fact.fact_id} fact={fact} />
+      </footer>
+      <a className="assay-return-claim text-link" href={`#${anchor}`} onClick={(event) => {
         event.preventDefault();
-        title.current?.focus();
-      }}>
-        <SheetHeader className="p-5 pr-12">
-          <SheetTitle ref={title} tabIndex={-1} className="text-lg">{label(fact.field)} · {shortFact(fact.fact_id)}</SheetTitle>
-          <SheetDescription>Document provenance and verification observations.</SheetDescription>
-        </SheetHeader>
-        <div className="flex flex-col gap-5 px-5 pb-5">
-          <div className="flex flex-wrap items-center gap-2"><FactStateBadge state={fact.state} /><Badge variant="outline">State rule {fact.rule}</Badge></div>
-          <section className="flex flex-col gap-2">
-            <h3 className="text-sm font-semibold">Submitted claim</h3>
-            <Value label="Claimed value" value={fact.claimed_value} />
-            <div><ProvenanceChip provenance={fact.provenance} /></div>
-            {fact.provenance?.quote && <blockquote className="border-l-2 pl-3 text-sm">{copyText(fact.provenance.quote)}</blockquote>}
-            {!!fact.provenance?.also_in?.length && <Value label="Also found in" value={fact.provenance.also_in} />}
-            {!!fact.provenance?.variants?.length && <Value label="Variants" value={fact.provenance.variants} />}
-            {fact.provenance?.staff != null && <Value label="Staff" value={fact.provenance.staff} />}
-            {fact.provenance?.approximate && <Badge variant="outline">Approximate claim</Badge>}
-          </section>
-          <section className="flex flex-col gap-2">
-            <h3 className="text-sm font-semibold">Selected observation</h3>
-            <ObservationDetails source={fact.source} at={fact.fetched_at} endpoint={fact.endpoint} fieldPath={fact.field_path}
-              value={fact.observed} snapshot={fact.snapshot_hash} quote={fact.support_quote} url={fact.url} confidence={fact.confidence} />
-          </section>
-          {!!fact.observations?.length && <section className="flex flex-col gap-2">
-            <h3 className="text-sm font-semibold">Observation history ({fact.observations.length})</h3>
-            {fact.observations.map((observation) => <ObservationDetails key={observation.id} source={observation.source} at={observation.fetched_at}
-              endpoint={observation.endpoint} fieldPath={observation.field_path} value={observation.value} snapshot={observation.snapshot_hash}
-              quote={observation.support_quote} url={observation.url} confidence={observation.confidence} weight={observation.weight} />)}
-          </section>}
-        </div>
-      </SheetContent>
-    </Sheet>
+        const trigger = document.getElementById(`${anchor}-select`);
+        trigger?.scrollIntoView({ block: "center" });
+        trigger?.focus({ preventScroll: true });
+      }}><ArrowLeft size={14} aria-hidden="true" /> Back to claim</a>
+    </aside>
   );
 }
 
@@ -192,12 +188,15 @@ export function OverrideDialog({ fact }: { fact: Fact }) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button variant="ghost" size="sm" className="min-h-10">Override{notes.length ? ` (${notes.length})` : ""}</Button></DialogTrigger>
+    <Dialog open={open} onOpenChange={(isOpen) => {
+      if (isOpen && !reason) setNextState(fact.state);
+      setOpen(isOpen);
+    }}>
+      <DialogTrigger asChild><Button variant="outline" size="sm" className="min-h-10">Override{notes.length ? ` (${notes.length})` : ""}</Button></DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Draft override for {shortFact(fact.fact_id)}</DialogTitle>
-          <DialogDescription>Save a proposed change and its reason in this browser tab. The ledger currently accepts evidence from the pipeline.</DialogDescription>
+          <DialogDescription>Save a proposed state and reason in this browser tab.</DialogDescription>
         </DialogHeader>
         <form className="flex flex-col gap-4" onSubmit={save}>
           <Field>
@@ -230,71 +229,116 @@ function Confidence({ fact }: { fact: Fact }) {
     source === fact.source && fetched_at === fact.fetched_at && field_path === fact.field_path);
   const weight = selected?.weight;
   const text = weight == null
-    ? "Confidence is computed from source weight × freshness. The source weight was not supplied."
-    : `Source weight ${weight.toFixed(2)} × freshness; recorded confidence ${fact.confidence.toFixed(2)}.`;
+    ? "Confidence is computed from source weight × freshness."
+    : `Source weight ${weight.toFixed(2)} × freshness. Recorded confidence ${fact.confidence.toFixed(2)}.`;
   return <DisclosureChip text={fact.confidence.toFixed(2)} detail={text} code />;
 }
 
-export function EvidenceTable({ submission }: { submission: Submission }) {
+const factTiming = { duration: 0.65, ease: [0.16, 1, 0.3, 1] as const };
+
+function EvidenceRow({ fact, selected, onSelect }: { fact: Fact; selected: boolean; onSelect: () => void }) {
+  const reducedMotion = useReducedMotion();
+  const [row, animate] = useAnimate<HTMLTableRowElement>();
+  const signature = JSON.stringify([fact.state, fact.claimed_value, fact.observed, fact.fetched_at, fact.confidence]);
+  const previous = useRef(signature);
+  const anchor = evidenceAnchor(fact.fact_id);
+  const fetched = dateTime(fact.fetched_at);
+  useEffect(() => {
+    if (previous.current === signature) return;
+    previous.current = signature;
+    if (reducedMotion || !row.current) return;
+    const animation = animate(row.current, { opacity: [0.62, 1] }, factTiming);
+    return () => { animation.stop(); };
+  }, [animate, reducedMotion, row, signature]);
+
+  return (
+    <motion.tr ref={row} role="row" id={anchor} data-selected={selected} className="assay-evidence-row"
+      initial={reducedMotion ? false : { opacity: 0.62 }} animate={{ opacity: 1 }} transition={factTiming}>
+      <th scope="row" role="rowheader">
+        <button id={`${anchor}-select`} type="button" className="assay-claim-select" aria-pressed={selected}
+          aria-controls="evidence-inspector" onClick={onSelect}>
+          {label(fact.field)}<ChevronRight size={14} aria-hidden="true" />
+        </button>
+        <div className="assay-claim-value">{display(fact.claimed_value)}</div>
+        <ProvenanceChip provenance={fact.provenance} />
+      </th>
+      <td role="cell" className="assay-observed"><span>Observed</span>{display(fact.observed)}</td>
+      <td role="cell" className="assay-evidence-state"><FactStateBadge state={fact.state} /></td>
+      <td role="cell" className="assay-evidence-source">
+        <span>{sourceName(fact.source)}</span>
+        <span>{fetched ? `Fetched ${fetched} IST` : "No fetch time"}</span>
+        {fact.source && fact.source !== "crustdata" && <span className="assay-fallback">
+          <AlertTriangle size={13} aria-hidden="true" />{fact.state === "verified" ? "Web-verified, lower confidence" : "Web source below verification threshold"}
+        </span>}
+      </td>
+      <td role="cell" className="assay-evidence-confidence"><Confidence fact={fact} /></td>
+    </motion.tr>
+  );
+}
+
+export function EvidenceTable({ submission, selected, onSelect }: {
+  submission: Submission; selected: string | null; onSelect: (anchor: string) => void;
+}) {
   const { facts, claims, terms, answers, contradictions, decision, missing, security_notes } = submission;
   const comparedClaims = new Set(facts.map(({ claim_id }) => claim_id));
   const termIds = new Set(terms.map(({ claim_id }) => claim_id));
   const superseded = new Set(answers.flatMap(({ provenance }) => provenance.replaces_claim_ids ?? []));
   const pending = claims.filter(({ claim_id }) => !comparedClaims.has(claim_id) && !termIds.has(claim_id) && !superseded.has(claim_id));
+  const current = facts.find(({ fact_id }) => evidenceAnchor(fact_id) === selected)
+    ?? facts.find(({ field }) => field === "headcount") ?? facts[0];
+  const inspectorHeading = useRef<HTMLHeadingElement>(null);
+
+  function inspect(fact: Fact) {
+    const anchor = evidenceAnchor(fact.fact_id);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("tab");
+    url.hash = anchor;
+    window.history.replaceState(null, "", url);
+    onSelect(anchor);
+    requestAnimationFrame(() => {
+      if (inspectorHeading.current) {
+        inspectorHeading.current.closest("aside")?.scrollTo({ top: 0 });
+        inspectorHeading.current.focus({ preventScroll: true });
+        inspectorHeading.current.scrollIntoView({ block: "nearest" });
+      }
+    });
+  }
 
   return (
-    <div className="flex flex-col gap-4">
+    <section id="evidence" className="assay-run-section" aria-labelledby="evidence-heading">
+      <div className="assay-evidence-heading">
+        <h2 id="evidence-heading">Evidence</h2><ScoreLine score={submission.score} />
+      </div>
       <CompanyCard company={submission.company} />
-      <section className="surface min-w-0" aria-labelledby="evidence-heading">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4 sm:px-5">
-          <div><h2 id="evidence-heading" className="font-semibold">Claim evidence</h2><ScoreLine score={submission.score} /></div>
-          {!!decision?.rules_fired?.length && <div className="flex flex-wrap items-center gap-2">
-            <span className="meta-label">Rules fired</span>{decision.rules_fired.map((rule, i) => <RuleChip key={`${rule.rule_id}-${i}`} rule={rule} />)}
-          </div>}
+      <div className="assay-evidence-grid" data-inspector={Boolean(current)}>
+        <div className="assay-evidence-board assay-panel">
+          {facts.length || pending.length ? (
+            <table className="assay-evidence-table" role="table" aria-label="Claim verification evidence">
+              <thead role="rowgroup"><tr role="row">
+                <th scope="col" role="columnheader">Claim</th><th scope="col" role="columnheader">Observed</th><th scope="col" role="columnheader">State</th>
+                <th scope="col" role="columnheader">Source</th><th scope="col" role="columnheader"><abbr title="Confidence">Conf.</abbr></th>
+              </tr></thead>
+              <tbody role="rowgroup">
+                <AnimatePresence initial={false}>
+                  {facts.map((fact) => <EvidenceRow key={fact.fact_id} fact={fact} selected={fact === current} onSelect={() => inspect(fact)} />)}
+                </AnimatePresence>
+                {pending.map((claim) => <tr role="row" className="assay-pending-row" key={claim.claim_id}>
+                  <th role="rowheader" scope="row">{label(claim.field)}<div>{display(claim.claimed)}</div><ProvenanceChip provenance={claim.provenance} /></th>
+                  <td role="cell" colSpan={4}>{facts.length === 0
+                    ? "Verification pending"
+                    : claim.field === "office_count" ? "Checked against the offices listed in the submission" : "No public source check"}</td>
+                </tr>)}
+              </tbody>
+            </table>
+          ) : <EmptyPanel title="No claim evidence yet" detail="Claims and observations appear here as the pipeline records them." />}
         </div>
-        {facts.length || pending.length ? (
-          <Table tabIndex={0} aria-label="Claim verification evidence">
-            <TableHeader><TableRow>
-              <TableHead scope="col">Claim</TableHead><TableHead scope="col">Observed</TableHead><TableHead scope="col">State</TableHead>
-              <TableHead scope="col">Source · IST</TableHead><TableHead scope="col">Confidence</TableHead><TableHead scope="col">Action</TableHead>
-            </TableRow></TableHeader>
-            <TableBody>
-              {facts.map((fact) => <TableRow key={fact.fact_id} id={evidenceAnchor(fact.fact_id)} tabIndex={-1} className="evidence-row scroll-mt-4">
-                <TableCell className="min-w-44 max-w-72 align-top whitespace-normal">
-                  <div className="flex flex-wrap items-baseline gap-2">
-                    <span className="font-medium">{label(fact.field)}</span><span className="font-mono text-xs text-muted-foreground">{shortFact(fact.fact_id)}</span>
-                  </div>
-                  <p className="my-1 break-words">{display(fact.claimed_value)}</p><ProvenanceChip provenance={fact.provenance} />
-                </TableCell>
-                <TableCell className="min-w-32 max-w-56 align-top whitespace-normal break-words">{display(fact.observed)}</TableCell>
-                <TableCell className="align-top"><FactStateBadge state={fact.state} /></TableCell>
-                <TableCell className="min-w-40 max-w-56 align-top whitespace-normal text-xs text-muted-foreground">
-                  <div>{sourceLine(fact.source, fact.fetched_at)}</div>
-                  {fact.source && fact.source !== "crustdata" && <div className="mt-1.5 flex items-start gap-1.5 text-amber-900">
-                    <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />{fact.state === "verified"
-                      ? "Verified from a web source, lower confidence"
-                      : "Web source found, below the verification bar"}
-                  </div>}
-                </TableCell>
-                <TableCell className="align-top"><Confidence fact={fact} /></TableCell>
-                <TableCell className="align-top"><div className="flex flex-col items-start gap-1">
-                  <SourceSheet fact={fact} /><OverrideDialog fact={fact} />
-                </div></TableCell>
-              </TableRow>)}
-              {pending.map((claim) => <TableRow key={claim.claim_id}>
-                <TableCell className="whitespace-normal"><div className="font-medium">{label(claim.field)}</div><p className="my-1">{display(claim.claimed)}</p><ProvenanceChip provenance={claim.provenance} /></TableCell>
-                <TableCell colSpan={5} className="text-muted-foreground">{facts.length === 0
-                  ? "Verification pending"
-                  : claim.field === "office_count"
-                    ? "Not a sourced fact: checked against the offices listed in the submission"
-                    : "Not checked against public sources"}</TableCell>
-              </TableRow>)}
-            </TableBody>
-          </Table>
-        ) : <EmptyPanel title="No claim evidence yet" detail="Claims and observations appear here as the pipeline records them." />}
-      </section>
+        {current && <Inspector fact={current} heading={inspectorHeading} />}
+      </div>
+      {!!decision?.rules_fired?.length && <div className="assay-inline-rules">
+        <span>Rules fired</span>{decision.rules_fired.map((rule, i) => <RuleChip key={`${rule.rule_id}-${i}`} rule={rule} />)}
+      </div>}
       {!!contradictions.length && <section className="surface p-4 sm:p-5">
-        <h2 className="mb-3 flex items-center gap-2 font-semibold"><GitCompareArrows className="size-4 text-violet-700" aria-hidden="true" />Contradictions in the submission</h2>
+        <h2 className="mb-3 flex items-center gap-2 font-semibold"><GitCompareArrows className="size-4 text-[var(--state-conflicting,#9B3B63)]" aria-hidden="true" />Contradictions in the submission</h2>
         <div className="grid gap-3">
           {contradictions.map(({ field, a, b, files }, index) => (
             <div key={`${field}-${index}`} className="rounded-md border p-3">
@@ -315,6 +359,6 @@ export function EvidenceTable({ submission }: { submission: Submission }) {
       {!!security_notes.length && <Alert><AlertTriangle aria-hidden="true" /><AlertTitle>Submission security notes</AlertTitle>
         <AlertDescription><ul>{security_notes.map((note, index) => <li key={index}>{copyText(note.file)}: {copyText(note.quote)}</li>)}</ul></AlertDescription>
       </Alert>}
-    </div>
+    </section>
   );
 }

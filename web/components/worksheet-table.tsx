@@ -28,25 +28,25 @@ export function WorksheetTable({ worksheet, facts, openFact }: { worksheet: Work
       </Alert>}
       <section className="surface min-w-0" aria-labelledby="pricing-heading">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b p-4 sm:px-5">
-          <div><h2 id="pricing-heading" className="font-semibold">Pricing worksheet</h2>
+          <div><h3 id="pricing-heading" className="text-lg font-medium">Pricing worksheet</h3>
             <p className="mt-1 text-xs text-muted-foreground">{[worksheet.lives == null ? null : `${display(worksheet.lives)} lives`, worksheet.rates_version ? `Rates ${worksheet.rates_version}` : null].filter(Boolean).join(" · ")}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2"><strong className="text-xl">{money(worksheet.premium_inr)}</strong><IllustrativeRate /></div>
         </div>
-        <Table tabIndex={0} aria-label="Illustrative pricing factors">
-          <TableHeader><TableRow><TableHead scope="col">Factor</TableHead><TableHead scope="col">Value</TableHead><TableHead scope="col">Fact</TableHead><TableHead scope="col">Source · IST</TableHead><TableHead scope="col">Basis</TableHead></TableRow></TableHeader>
-          <TableBody>
+        <Table className="assay-adaptive-table" role="table" aria-label="Illustrative pricing factors">
+          <TableHeader role="rowgroup"><TableRow role="row"><TableHead scope="col" role="columnheader">Factor</TableHead><TableHead scope="col" role="columnheader">Value</TableHead><TableHead scope="col" role="columnheader">Fact</TableHead><TableHead scope="col" role="columnheader">Source · IST</TableHead><TableHead scope="col" role="columnheader">Basis</TableHead></TableRow></TableHeader>
+          <TableBody role="rowgroup">
             {worksheet.rows.map((row, index) => {
               const fact = row.fact_id ? factLookup.get(shortFact(row.fact_id)) : undefined;
               const currency = /base[ _-]?rate|premium/i.test(row.factor) && typeof row.value === "number";
-              return <TableRow key={`${row.factor}-${index}`}>
-                <TableCell className="font-medium">{label(row.factor)}</TableCell>
-                <TableCell className="whitespace-nowrap">{currency ? money(row.value as number) : display(row.value)}</TableCell>
-                <TableCell>{fact ? <FactLink id={fact.fact_id} openFact={openFact} /> : row.fact_id ? shortFact(row.fact_id) : "None"}</TableCell>
-                <TableCell className="min-w-44 whitespace-normal text-xs text-muted-foreground">{fact || row.fact_id
-                  ? sourceLine(fact?.source ?? row.source, fact?.fetched_at)
+              return <TableRow role="row" key={`${row.factor}-${index}`}>
+                <th scope="row" role="rowheader" className="px-4 py-2 text-left font-medium">{label(row.factor)}</th>
+                <TableCell role="cell" className="whitespace-nowrap font-mono">{currency ? money(row.value as number) : display(row.value)}</TableCell>
+                <TableCell role="cell" data-caption="Fact">{fact ? <FactLink id={fact.fact_id} openFact={openFact} /> : row.fact_id ? shortFact(row.fact_id) : "None"}</TableCell>
+                <TableCell role="cell" className="whitespace-normal text-xs text-muted-foreground">{fact || row.fact_id
+                  ? `${sourceLine(fact?.source ?? row.source, fact?.fetched_at)}${fact?.fetched_at ? " IST" : ""}`
                   : row.source ? sourceName(row.source) : "Rate table"}</TableCell>
-                <TableCell className="min-w-40 whitespace-normal"><div className="flex flex-wrap items-center gap-2">
+                <TableCell role="cell" className="whitespace-normal"><div className="flex flex-wrap items-center gap-2">
                   <IllustrativeRate />{row.note && <span className="text-xs text-muted-foreground">{display(row.note)}</span>}
                 </div></TableCell>
               </TableRow>;

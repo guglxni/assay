@@ -3,39 +3,57 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Check, CircleCheck, CircleX, Copy, FileText, MessageSquare, ShieldAlert } from "lucide-react";
-import { cn } from "cn";
+import NumberFlow from "@number-flow/react";
+import { useReducedMotion } from "motion/react";
 import { FactStateBadge, RuleChip } from "@/components/evidence";
-import { EmptyPanel, IllustrativeRate } from "@/components/shared";
+import { DemoBadge, EmptyPanel, IllustrativeRate } from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FactLink, type OpenFact } from "@/components/worksheet-table";
-import { copyText, display, label, money, outcomeLabels, shortFact, sourceLine, submissionPath } from "@/lib/format";
-import type { Decision, Fact, Outcome, Question, Submission } from "@/lib/types";
+import { copyText, display, label, money, outcomeLabels, statusLabels, shortFact, sourceLine, submissionPath } from "@/lib/format";
+import type { Decision, Fact, Question, Submission } from "@/lib/types";
 
-const styles = {
-  quote: { background: "bg-emerald-600", icon: CircleCheck },
-  refer: { background: "bg-amber-500", icon: ShieldAlert },
-  decline: { background: "bg-rose-600", icon: CircleX },
-};
+const icons = { quote: CircleCheck, refer: ShieldAlert, decline: CircleX };
+const premiumFormat = { maximumFractionDigits: 4 };
 
-export function DecisionBanner({ outcome, worksheet, letter, id }: { outcome: Outcome; worksheet: Submission["worksheet"]; letter: boolean; id: string }) {
-  const { background, icon: Icon } = styles[outcome];
+export function DecisionBanner({ run, inProgress, demo }: { run: Submission; inProgress: boolean; demo: boolean }) {
+  const reduceMotion = useReducedMotion();
+  const outcome = inProgress ? null : run.decision?.outcome;
+  const Icon = outcome ? icons[outcome] : null;
+  const currentPremium = run.worksheet?.premium_inr ?? null;
+  const [lastPremium, setLastPremium] = useState(currentPremium);
+  if (!inProgress && lastPremium !== currentPremium) setLastPremium(currentPremium);
+  const premium = inProgress ? lastPremium : currentPremium;
+  const letter = !inProgress && run.artifacts?.quote_letter_md;
+
   return (
-    <section aria-label="Underwriting decision" className={cn("flex flex-wrap items-center justify-between gap-4 rounded-xl p-5 text-white sm:p-6", background)}>
-      <div className="flex items-center gap-4">
-        <span className={cn("grid size-12 shrink-0 place-items-center rounded-lg border border-white/50", outcome === "refer" && "bg-amber-950")}><Icon className="size-6" aria-hidden="true" /></span>
-        <div>
-          <h2 className={cn("text-4xl font-semibold tracking-tight", outcome === "refer" && "text-amber-950")}>{outcomeLabels[outcome]}</h2>
-          {worksheet?.premium_inr != null && <div className={cn("mt-2 flex flex-wrap items-center gap-2 text-sm font-semibold", outcome !== "refer" && "rounded-sm bg-black/25 px-1.5 py-0.5", outcome === "refer" && "text-amber-950")}>
-            {money(worksheet.premium_inr)} <IllustrativeRate />
-          </div>}
+    <header className="assay-run-header">
+      <div className="assay-run-applicant">
+        <h1>{run.applicant_name ? copyText(run.applicant_name) : "Underwriting run"}</h1>
+        <div className="assay-run-outcome">
+          <span data-outcome={outcome ?? undefined}>
+            {Icon && <Icon aria-hidden="true" size={16} />}
+            {outcome ? outcomeLabels[outcome] : inProgress ? "Underwriting in progress" : statusLabels[run.status]}
+          </span>
+          {demo && <DemoBadge />}
+          {letter && <Link href={`${submissionPath(run.submission_id)}/letter`} className="text-link">
+            <FileText aria-hidden="true" size={15} />Quote letter<ArrowUpRight aria-hidden="true" size={13} />
+          </Link>}
         </div>
       </div>
-      {letter && <Button asChild variant="outline" size="lg" className="bg-card text-primary">
-        <Link href={`${submissionPath(id)}/letter`}><FileText aria-hidden="true" />View quote letter<ArrowUpRight aria-hidden="true" /></Link>
-      </Button>}
-    </section>
+      <div className="assay-run-premium">
+        <span>{inProgress && premium != null ? "Previous illustrative premium" : "Illustrative premium"}</span>
+        {premium == null ? <p>{inProgress ? "Pending" : "Unavailable"}</p> : (
+          <p>
+            <span className="sr-only" aria-live="polite">{money(premium)}</span>
+            <span aria-hidden="true">Rs <NumberFlow value={premium} locales="en-IN" format={premiumFormat}
+              animated={!reduceMotion} transformTiming={{ duration: 750, easing: "cubic-bezier(.16,1,.3,1)" }}
+              spinTiming={{ duration: 750, easing: "cubic-bezier(.16,1,.3,1)" }} /></span>
+          </p>
+        )}
+      </div>
+    </header>
   );
 }
 
@@ -46,7 +64,7 @@ export function QuestionCard({ question, fact, draft, openFact }: { question: Qu
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><MessageSquare className="size-4 text-primary" aria-hidden="true" />The one question</CardTitle>
-        <CardDescription>Ask the broker to confirm {label(question.field).toLowerCase()}.</CardDescription>
+        <CardDescription>Draft for the broker</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <p className="text-sm font-medium">{copyText(question.text)}</p>
@@ -54,7 +72,7 @@ export function QuestionCard({ question, fact, draft, openFact }: { question: Qu
           {question.state === "missing" || question.state === "contradictory"
             ? <Badge variant="outline">{label(question.state)}</Badge> : <FactStateBadge state={question.state} />}
           {fact ? <FactLink id={fact.fact_id} openFact={openFact} /> : question.fact_id && <span className="font-mono text-xs">{shortFact(question.fact_id)}</span>}
-          <span className="text-muted-foreground">{sourceLine(fact?.source, fact?.fetched_at)}</span>
+          <span className="text-muted-foreground">{sourceLine(fact?.source, fact?.fetched_at)}{fact?.fetched_at && " IST"}</span>
         </div>
         <dl className="grid gap-3 rounded-lg border bg-background p-3 sm:grid-cols-3">
           <div><dt className="meta-label">Claimed</dt><dd className="mt-1 break-words text-sm font-medium">{display(question.claimed)}</dd></div>
@@ -90,7 +108,7 @@ export function DecisionPanel({ decision, facts, draft, openFact }: {
   const questionFact = decision.question?.fact_id;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <Card>
         <CardHeader><CardTitle>Decision reasons</CardTitle></CardHeader>
         <CardContent>
@@ -102,7 +120,7 @@ export function DecisionPanel({ decision, facts, draft, openFact }: {
                 {rule.facts.map((fact) => <li key={fact.fact_id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                   {factIds.has(shortFact(fact.fact_id)) ? <FactLink id={fact.fact_id} openFact={openFact} /> : <span className="font-mono text-xs">{shortFact(fact.fact_id)}</span>}
                   <span>{label(fact.field)}</span><FactStateBadge state={fact.state} />
-                  <span className="text-xs text-muted-foreground">{sourceLine(fact.source, fact.fetched_at)}</span>
+                  <span className="text-xs text-muted-foreground">{sourceLine(fact.source, fact.fetched_at)}{fact.fetched_at && " IST"}</span>
                 </li>)}
               </ul>}
             </li>)}

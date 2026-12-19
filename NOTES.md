@@ -106,3 +106,16 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 
 ## What we left out and why
 | 15:05 | Groq hit its daily request cap on gpt-oss-120b during a live run. Added LLM_FALLBACK_MODEL (comma list, server default only, same key): a daily-cap 429 is not retried and moves to the next model. Worked: test passes, 20b answers. |
+
+## Design v2 workspace (#55)
+
+- Replaced the run tabs with anchored sections and put the selected claim beside the evidence table. Keyboard selection and return passed at 1440 and 390 pixels.
+- Reused the SSE and SWR data flow with Motion on the pipeline rail and updated fact rows. A local event stream advanced the rail from two to seven steps, updated headcount and surfaced a source failure.
+- Used NumberFlow for the persisted illustrative premium and exercised broker revisions, watcher previews, print, signatures, audit export and failure tests in the browser at both target widths.
+- Installed Motion and NumberFlow locally for the initial build while #53 owned the package files. A fresh dependency install with the foundation build passed lint, typecheck and production build.
+- The default Chrome launch exited in the sandbox. The same taste review ran against the development server using Chromium headless shell in a single process.
+- The first taste review found small mobile disclosure targets and horizontal overflow at enlarged text sizes. Enlarged disclosure targets, let buttons and the rupee prefix wrap, and preserved number and hash groups at 320 pixels.
+- Replayed all five published samples against the local API. Duplicate uploads kept the same submission and quote IDs. A fresh typed Delhivery request displayed the upstream LLM daily quota error. The previously completed typed run remained available for checking the workspace.
+- The linked worktree rejected its Git index lock. Prepared the commit in a writable clone on the same branch.
+- The local decline response carried a company resolution with null names. Kept its merge log accessible and showed the unresolved state instead of trying to format a missing name.
+- The final taste review reported no findings across the run, letter, verify and failure-test views at five widths. Browser captures at 1440 and 390 pixels use named demo fixtures.
