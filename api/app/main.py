@@ -251,3 +251,10 @@ def audit_export(sid: str):
                        "record_json": rec["record_json"]} if rec else None,
             "signature_verify": sig_result, "public_key_b64": signing.public_key_b64(),
             "verified": chain_result["valid"] and (sig_result is None or sig_result["valid"])}
+
+
+@app.post("/api/chaos/run")
+async def chaos_run():
+    from . import chaos
+
+    return await chaos.run_all()

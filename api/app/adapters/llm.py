@@ -29,6 +29,10 @@ litellm.drop_params = True  # providers that do not accept temperature etc. stil
 
 T = TypeVar("T", bound=BaseModel)
 _acompletion = litellm.acompletion  # patched in tests
+# Chaos runner: a fake completion function for one task only.
+from contextvars import ContextVar  # noqa: E402
+
+acompletion_override: ContextVar = ContextVar("acompletion_override", default=None)
 
 
 class LLMError(Exception):
@@ -102,7 +106,8 @@ async def _call(cfg: llmconfig.LLMConfig, messages: list[dict], response_format:
     async for attempt in AsyncRetrying(stop=stop_after_attempt(3), wait=_wait,
                                        retry=retry_if_exception(_retryable), reraise=True):
         with attempt:
-            resp = await _acompletion(model=cfg.model, api_key=cfg.api_key, messages=messages,
+            fn = acompletion_override.get() or _acompletion
+            resp = await fn(model=cfg.model, api_key=cfg.api_key, messages=messages,
                                       temperature=0, timeout=60, response_format=response_format)
             return resp.choices[0].message.content or ""
     raise AssertionError("unreachable")

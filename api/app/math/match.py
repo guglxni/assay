@@ -34,5 +34,11 @@ def score(applicant: str, domain: str | None, city: str | None, cand_name: str, 
     ns = name_sim(applicant, cand_name) if applicant else 0.0
     dm = 1.0 if domain and registrable(domain) in {registrable(d) for d in cand_domains if d} else 0.0
     lm = 1.0 if city and city.lower() in (cand_locations or "").lower() else 0.0
-    return {"name_sim": round(ns, 3), "domain_match": dm, "location_match": lm,
-            "score": round(0.5 * ns + 0.3 * dm + 0.2 * lm, 3)}
+    if domain:
+        total = 0.5 * ns + 0.3 * dm + 0.2 * lm
+    else:
+        # no domain claimed: the domain term is unknown, not a mismatch, so weights are renormalised
+        # over the evidence we have (NOTES.md 13:50)
+        total = (0.5 * ns + 0.2 * lm) / 0.7
+    return {"name_sim": round(ns, 3), "domain_match": dm if domain else None, "location_match": lm,
+            "score": round(total, 3)}
