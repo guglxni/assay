@@ -1,30 +1,33 @@
 # ARCHITECTURE: Assay
 
-## Layers
+## Diagram
 
 ```mermaid
 flowchart LR
-  subgraph FE[Frontend: Next.js]
-    Inbox[Submissions list] --> Run[Run view with live steps]
-    Run --> Board[Underwriter evidence board]
-    Board --> Quote[Quote letter and decision record]
-    Chaos[Failure tests page]
+  Broker["Broker files or pasted text"] --> Web["Next.js web app"]
+  Web -->|"Submit with optional BYOK headers"| API["FastAPI validation and idempotency"]
+  API --> Intake
+
+  subgraph Pipeline["Underwriting pipeline"]
+    Intake["Intake: extract claims"] --> Resolve["Resolve: find one company"]
+    Resolve --> Verify["Verify: collect observations"]
+    Verify --> Compare["Compare: assign five fact states"]
+    Compare --> Price["Price: build illustrative worksheet"]
+    Price --> Decide["Decide: quote, refer or decline"]
+    Decide --> Issue["Issue: letter, signed record and broker draft"]
   end
-  subgraph MW[Middleware: FastAPI]
-    Routes[REST routes] --> Idem[Idempotency key check]
-    Idem --> Orch[Orchestrator: runs next pending step]
-    Orch --> SSE[SSE event stream]
-  end
-  subgraph BE[Backend: pipeline and adapters]
-    Intake --> Resolve --> Verify --> Compare --> Price --> Decide --> Issue
-    Verify --> Adapters
-    Adapters[Crustdata, web search, SearXNG, crawl4ai, GLEIF, LLM via LiteLLM]
-    Ledger[(SQLite ledger)]
-  end
-  FE -- HTTP and SSE --> MW
-  Orch --> Intake
-  Intake & Resolve & Verify & Compare & Price & Decide & Issue <--> Ledger
+
+  Resolve -.->|"Identify"| Crustdata["Crustdata API"]
+  Verify -.->|"Primary evidence"| Crustdata
+  Crustdata -.->|"Gaps or errors"| Fallbacks["In order: Crustdata Web Search, SearXNG, company site, GLEIF"]
+  API -->|"Use BYOK or server default"| LLM["LiteLLM adapter"]
+  LLM <-->|"Extraction, evidence judgments and writing"| Pipeline
+  Pipeline <-->|"Persist each step and resume"| Ledger[("SQLite ledger with per-submission hash chain")]
+  Ledger --> SSE["FastAPI Server-Sent Events"]
+  SSE -->|"Stream progress to browser"| Web
 ```
+
+## Layers
 
 ### Frontend (web/)
 
