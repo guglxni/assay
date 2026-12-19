@@ -110,7 +110,7 @@ function pricing(facts: Fact[], lives: number, premium: number, refer: boolean):
     rows: inputs.map(([factor, value, fact, note]) => ({
       factor, value, fact_id: fact?.fact_id ?? null, source: fact?.source ?? null, note, illustrative: true,
     })),
-    premium_inr: premium, premium_unrounded: refer ? 1362943.584 : 1066464,
+    premium_inr: premium, premium_unrounded: refer ? 1362940.992 : 1066464,
     lives, referral_forced: refer, rates_version: "2026.12-demo", illustrative: true,
   };
 }

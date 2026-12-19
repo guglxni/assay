@@ -106,8 +106,8 @@ export function RunView({ id, initialTab }: { id: string; initialTab?: string })
         </Alert>}
         <Tabs value={tab} onValueChange={selectTab} className="min-w-0 gap-4">
           <div className="overflow-x-auto">
-            <TabsList aria-label="Underwriting run details" className="h-11 min-w-max">
-              {tabs.map(({ value, label, Icon }) => <TabsTrigger key={value} value={value} className="min-h-9 px-2.5 sm:px-4"><Icon aria-hidden="true" />{label}</TabsTrigger>)}
+            <TabsList aria-label="Underwriting run details" className="grid h-11 w-full grid-cols-4 sm:flex sm:w-fit">
+              {tabs.map(({ value, label, Icon }) => <TabsTrigger key={value} value={value} className="min-h-9 px-1 sm:px-4"><Icon className="hidden sm:block" aria-hidden="true" />{label}</TabsTrigger>)}
             </TabsList>
           </div>
           <TabsContent value="evidence"><EvidenceTable submission={run} /></TabsContent>

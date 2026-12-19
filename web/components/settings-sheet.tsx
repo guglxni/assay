@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Eye, EyeOff, KeyRound, Settings2 } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Settings as SettingsIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,7 @@ export function SettingsSheet({ open, onOpenChange }: { open: boolean; onOpenCha
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon-lg" aria-label="Settings" title="Settings"><Settings2 aria-hidden="true" /></Button>
+        <Button variant="ghost" size="icon-lg" aria-label="Settings" title="Settings"><SettingsIcon aria-hidden="true" /></Button>
       </SheetTrigger>
       <SheetContent className="w-full overflow-y-auto sm:max-w-md">
         <SheetHeader className="p-6 pr-12">
