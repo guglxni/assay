@@ -80,6 +80,16 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 - For #15, persisted the broker answer as a replacement claim for rating, then reset verify through issue in one transaction. With provider fixtures, the contradictory sample repriced from 210 to 120 lives and retained its office-count referral.
 - For #15, migrated existing quotes and signed records to revision-aware unique keys. The migration and rerun tests preserved the old signed record and verified its signature.
 - For #14, evaluated the watcher observation and priced a confirmed-exposure scenario against the issued premium. The 141-to-180 test produced a 27.66% suggestion, and the 141-to-145 test stayed below the threshold.
+
+### Design v2 foundation (#53)
+
+- Mapped the v2 tokens to the shared components and loaded Familjen Grotesk through Next.js. The app uses the existing Geist Mono for identifiers and queue amounts.
+- Moved the submission queue to `/dashboard` and used run details for the five-state bars. The list response only includes verified and total counts, so a failed detail request leaves the summary visible.
+- Rebuilt intake as a single form surface with a company draft beside it and a sample list below. File validation, sample submission and the pasted draft use the existing intake flow.
+- The first taste review found 4.41:1 caption contrast and overflow at 320 px with larger text. Darkened captions on the shared surfaces and let navigation, controls and titles wrap.
+- The sandbox rejected the regular Chrome launch. A single-process Chromium headless shell ran the same taste review against the development server.
+- Ran both views through the taste review again at five widths. A single-column queue layout at narrow, enlarged text sizes kept dates and premiums together.
+- Ran all five sample actions against the local API and repeated Pune logistics. The repeat returned the same submission and quote IDs. Typing Dexters with its domain and headcount reopened its existing quote. A fresh name-only run displayed the provider's daily rate-limit error.
 - A standard-library TypedDict failed FastAPI response validation on Python 3.11. The existing Pydantic model pattern passed.
 - The shared test environment aborted importing optional PyTorch, even with Presidio set to CPU. Disabling the optional import and using the bundled public-suffix list avoided the JIT crash and a cache write outside the workspace. All backend tests passed with these test-process settings.
 - Ran all three sample bundles and a pasted company name with the existing fake LLM and saved Crustdata fixtures. The scanned proposal used Tesseract CLI in the smoke run. All four issued a new decision record after the answer.

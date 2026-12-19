@@ -4,18 +4,17 @@ import { AlertCircle, ArrowLeft, FlaskConical, Inbox, LoaderCircle } from "lucid
 import Link from "next/link";
 import { cn } from "cn";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api";
 
 export function DemoBadge() {
-  return <Badge variant="outline" className="gap-1.5 border-amber-200 bg-amber-50 text-amber-900"><FlaskConical aria-hidden="true" />Demo data</Badge>;
+  return <span className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2 py-1 text-xs font-medium text-primary"><FlaskConical className="size-3.5" aria-hidden="true" />Demo data</span>;
 }
 
 export function IllustrativeRate() {
-  return <Badge variant="outline" className="border-neutral-200 bg-neutral-50 font-medium text-neutral-700">Illustrative rate</Badge>;
+  return <span className="whitespace-nowrap text-xs text-muted-foreground">Illustrative rate</span>;
 }
 
 export function LoadingIcon() {
@@ -66,13 +65,13 @@ export function PageTitle({ title, detail, action, demo, className }: {
   title: string; detail?: string; action?: React.ReactNode; demo?: boolean; className?: string;
 }) {
   return (
-    <div className={cn("flex flex-wrap items-end justify-between gap-4", className)}>
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="break-words text-2xl font-semibold tracking-tight md:text-[1.75rem]">{title}</h1>
+    <div className={cn("flex flex-wrap items-start justify-between gap-3 sm:items-end", className)}>
+      <div className="min-w-0 max-w-full">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h1 className="max-w-full wrap-anywhere text-[2rem] leading-[1.05] font-medium tracking-[-.02em] sm:text-[2.625rem]">{title}</h1>
           {demo && <DemoBadge />}
         </div>
-        {detail && <p className="mt-1.5 text-sm text-muted-foreground">{detail}</p>}
+        {detail && <p className="mt-2 text-[.9375rem] text-muted-foreground">{detail}</p>}
       </div>
       {action}
     </div>

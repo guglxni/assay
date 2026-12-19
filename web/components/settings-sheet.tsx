@@ -15,11 +15,11 @@ export function SettingsSheet({ open, onOpenChange }: { open: boolean; onOpenCha
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon-lg" aria-label="Settings" title="Settings"><SettingsIcon aria-hidden="true" /></Button>
+        <Button variant="ghost" size="icon-lg" className="sm:w-auto sm:px-3" aria-label="Settings"><SettingsIcon aria-hidden="true" /><span className="hidden sm:inline">Settings</span></Button>
       </SheetTrigger>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
-        <SheetHeader className="p-6 pr-12">
-          <SheetTitle className="text-lg">Settings</SheetTitle>
+      <SheetContent className="w-full gap-6 overflow-y-auto sm:max-w-md">
+        <SheetHeader className="border-b px-6 pt-7 pr-14 pb-5">
+          <SheetTitle className="text-2xl font-medium tracking-[-.02em]">Settings</SheetTitle>
           <SheetDescription>Configure the language model for your underwriting runs.</SheetDescription>
         </SheetHeader>
         {open && <SettingsForm />}
@@ -93,7 +93,7 @@ function SettingsForm() {
         </Field>
         <Field>
           <FieldLabel htmlFor="llm-key">API key</FieldLabel>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
             <Input id="llm-key" type={visible ? "text" : "password"} value={key} onChange={(event) => setKey(event.target.value)}
               className="h-10" autoComplete="off" spellCheck={false} aria-describedby="llm-key-help" />
             <Button type="button" variant="outline" size="icon-lg" aria-label={visible ? "Hide key" : "Show key"} onClick={() => setVisible(!visible)}>
