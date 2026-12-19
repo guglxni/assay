@@ -15,6 +15,11 @@ The ContextCon Build rules allow open source libraries if you disclose what you 
 | cryptography | https://github.com/pyca/cryptography | Apache-2.0 or BSD-3-Clause | Ed25519 signatures |
 | SearXNG (container, unmodified) | https://github.com/searxng/searxng | AGPL-3.0 | Self-hosted search fallback |
 | LiteLLM | https://github.com/BerriAI/litellm | MIT (core; the `enterprise/` folder is separately licensed and not used) | One adapter for any LLM provider, bring your own key |
+| respx | https://github.com/lundberg/respx | BSD-3-Clause | Mocking Crustdata HTTP in tests and the chaos suite |
+| pytest, pytest-asyncio | https://github.com/pytest-dev/pytest | MIT, Apache-2.0 | Tests |
+| Ruff | https://github.com/astral-sh/ruff | MIT | Lint in CI |
+| python-dotenv | https://github.com/theskumar/python-dotenv | BSD-3-Clause | Loading .env |
+| Pydantic | https://github.com/pydantic/pydantic | MIT | Schemas and validation |
 | x402 (if used) | https://github.com/coinbase/x402 | see repo | Testnet premium payment |
 
 ## Written before 11:00 AM
