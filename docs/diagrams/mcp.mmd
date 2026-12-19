@@ -1,0 +1,15 @@
+sequenceDiagram
+  autonumber
+  participant G as Agent (Claude Code)
+  participant S as Assay MCP /mcp
+  participant P as Pipeline and ledger
+  G->>S: initialize, tools/list
+  S-->>G: verify_company_claims, get_quote, audit_export
+  G->>S: verify_company_claims(Dexters Logistics, dexters.co.in, 120)
+  S->>P: same submission path and idempotency key as REST
+  P-->>S: facts with states, sources and fetch times
+  S-->>G: headcount verified (141), offices could not verify
+  G->>S: get_quote(submission_id)
+  S-->>G: refer, Rs 10,82,300 illustrative, quote id
+  G->>S: audit_export(submission_id)
+  S-->>G: signed record, public key, hash chain

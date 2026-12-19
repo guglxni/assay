@@ -1,0 +1,16 @@
+flowchart TB
+  classDef step fill:#E3EFEB,stroke:#0E5A4A,color:#121417
+  classDef store fill:#FFF7E0,stroke:#E0C068,color:#121417
+  classDef bad fill:#FDECEC,stroke:#C25450,color:#121417
+  In(["POST /api/submissions"]) --> Key{"Same files and Message-ID<br/>seen before?"}
+  Key -- "yes" --> Same(["Return the existing submission<br/>and the same quote id"])
+  Key -- "no" --> Next
+  Next["Read the first step not marked done"]:::step --> Run["Run the step:<br/>read input from the ledger, call adapters"]:::step
+  Run --> Write["Write output and mark done<br/>in one transaction"]:::store
+  Write --> More{"More steps?"}
+  More -- "yes" --> Next
+  More -- "no" --> Done(["Decision issued once"])
+  Run -. "crash or kill" .-> Crash["Process restarts"]:::bad
+  Crash -. "scan unfinished submissions" .-> Next
+  Run -. "external call fails" .-> Reason["Record a visible reason,<br/>retry or use the fallback chain"]:::bad
+  Reason -.-> Write
