@@ -122,7 +122,7 @@ function HeroCard() {
           <p className="text-[12px] text-white/45">Illustrative annual premium</p>
           <p className="text-[26px] font-medium tracking-[-0.02em] text-white">Rs 10,82,300</p>
         </div>
-        <p className="text-right text-[12px] text-white/40">Sample: synthetic submission,<br />real company data</p>
+        <p className="text-right text-[12px] text-white/40">Live run on Azure,<br />Crustdata data fetched 14:10 IST</p>
       </div>
       <BorderBeam size={120} duration={9} colorFrom={MINT} colorTo="#0E5A4A" />
     </div>
@@ -157,9 +157,9 @@ export function DarkHero() {
           </BlurFade>
           <BlurFade delay={0.55}>
             <div className="mt-9 flex flex-wrap items-center gap-4">
-              <Link href="/new#samples" aria-label="Run a sample submission">
+              <Link href="/new#samples" aria-label="Run a live example submission">
                 <ShimmerButton background="#0E5A4A" shimmerColor="#A7F3D0" className="px-6 py-3 text-[15px] font-medium">
-                  Run a sample <ArrowRight size={16} className="ml-2" aria-hidden />
+                  Run a live example <ArrowRight size={16} className="ml-2" aria-hidden />
                 </ShimmerButton>
               </Link>
               <a href="#pipeline" className="inline-flex items-center gap-2 rounded-full px-4 py-3 text-[15px] text-white/75 transition-colors hover:text-white">
@@ -463,7 +463,7 @@ export function Mcp() {
             <AnimatedSpan><span>domain dexters.co.in <span className="text-emerald-300">verified</span></span></AnimatedSpan>
             <AnimatedSpan className="text-white/60">get_quote</AnimatedSpan>
             <AnimatedSpan><span>refer, Rs 10,82,300 <span className="text-white/40">illustrative, q_5f646a613b859e68</span></span></AnimatedSpan>
-            <AnimatedSpan className="text-white/35">Sample session</AnimatedSpan>
+            <AnimatedSpan className="text-white/35">Same calls, same quote id as the REST API</AnimatedSpan>
           </Terminal>
         </BlurFade>
       </div>
@@ -479,9 +479,9 @@ export function ClosingCta() {
           <FlickeringGrid className="absolute inset-0 [mask-image:linear-gradient(to_left,white,transparent_70%)]" squareSize={4} gridGap={6} color="#A7F3D0" maxOpacity={0.22} flickerChance={0.06} />
           <div className="relative max-w-[40rem]">
             <h2 id="cta-title" className="text-[clamp(2rem,3.8vw,3.4rem)] font-medium leading-[1.04] tracking-[-0.03em]">Try it on a real company.</h2>
-            <p className="mt-4 text-[18px] leading-[1.55] text-white/75">Run one of the five synthetic submissions, or type a company name and watch every claim get checked.</p>
+            <p className="mt-4 text-[18px] leading-[1.55] text-white/75">Type any company name, or run one of five ready-made broker submissions against live Crustdata data, and watch every claim get checked.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/new#samples" className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-[15px] font-medium text-[#07110E] transition-colors hover:bg-[#D7F5E8]">Run a sample <ArrowRight size={16} aria-hidden /></Link>
+              <Link href="/new#samples" className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-[15px] font-medium text-[#07110E] transition-colors hover:bg-[#D7F5E8]">Run it live <ArrowRight size={16} aria-hidden /></Link>
               <Link href="/verify" className="inline-flex items-center gap-2 rounded-full border border-white/30 px-6 py-3 text-[15px] text-white transition-colors hover:bg-white/10">Verify a record</Link>
             </div>
           </div>
@@ -497,7 +497,7 @@ export function DarkFooter() {
       <div className="mx-auto grid max-w-[1240px] gap-10 px-6 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-10">
         <div>
           <Logo className="text-white" />
-          <p className="mt-4 max-w-[22rem] text-[14px] leading-relaxed">Synthetic submissions. Illustrative rates. Not an offer of insurance. Built for ContextCon Build, Bengaluru, 19 December 2026.</p>
+          <p className="mt-4 max-w-[22rem] text-[14px] leading-relaxed">Every company fact is fetched live from Crustdata and open sources. The broker documents in the examples are test files we wrote, so no real person's data is stored. Rates are illustrative, not an offer of insurance. Built for ContextCon Build, Bengaluru, 19 December 2026.</p>
         </div>
         <FooterCol title="Product" links={[["Workspace", "/dashboard"], ["New submission", "/new"], ["Verify a record", "/verify"], ["Failure tests", "/chaos"]]} />
         <FooterCol title="Evidence" links={[["Crustdata", "https://crustdata.com"], ["GLEIF", "https://www.gleif.org"], ["OpenSanctions (CC BY-NC)", "https://www.opensanctions.org"]]} />

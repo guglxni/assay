@@ -147,3 +147,4 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 - For #62, used the installed CPU PyTorch 2.8 build for the shared macOS test environment. Ruff and the offline suite passed, including the scanned sample replay.
 - For #62, the linked worktree rejected FETCH_HEAD writes. A writable clone isolated the NOTES.md conflict. The rebased remote branch preserved both sets of notes and the MCP code.
 | 16:15 | Search trace UI (#63) in the evidence inspector against the trace contract; demo mode carries a sample trace. Worked: tsc and lint clean. |
+| 16:25 | Live only (#72): withDemo no longer falls back to mock data, demo badges render nothing, the simulated kill-and-resume card is gone (the real chaos suite covers it), landing copy says live run. Worked: tsc, build. |

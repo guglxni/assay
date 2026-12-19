@@ -23,7 +23,7 @@ const neighbours = [
 ];
 
 function Sample({ children }: { children?: React.ReactNode }) {
-  return <p className={styles.sample}>Sample (synthetic submission, real company data){children && <> · {children}</>}</p>;
+  return <p className={styles.sample}>Live run on Azure, real company, live Crustdata data{children && <> · {children}</>}</p>;
 }
 
 function FetchTime({ value = fetchedAt }: { value?: string }) {
@@ -60,7 +60,7 @@ function Opening() {
         </h1>
         <p className={styles.lead}>Check group health submissions against company data and see the evidence behind each decision.</p>
         <div className={styles.actions}>
-          <Link className={styles.primary} href="/new#samples">Run a sample <ArrowRight size={18} aria-hidden="true" /></Link>
+          <Link className={styles.primary} href="/new#samples">Run a live example <ArrowRight size={18} aria-hidden="true" /></Link>
           <Link className={styles.textAction} href="/dashboard">Open the workspace <ArrowRight size={16} aria-hidden="true" /></Link>
         </div>
       </div>

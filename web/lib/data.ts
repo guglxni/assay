@@ -30,11 +30,6 @@ export function useSubmissions() {
 
 export function useSubmission(id: string) {
   return useSWR(apiPath(id), async () => {
-    if (id.startsWith("demo-")) {
-      const demo = mockSubmission(id);
-      if (!demo) throw new ApiError("This demo submission is unavailable in this browser tab.", 404);
-      return { data: demo, demo: true };
-    }
     const row = await apiJson<Partial<Submission> & Pick<Submission, "submission_id" | "status" | "received_at">>(apiPath(id));
     const data: Submission = {
       ...row,
@@ -50,8 +45,8 @@ export function useSubmission(id: string) {
     return { data, demo: false };
   }, {
     shouldRetryOnError: false,
-    dedupingInterval: id.startsWith("demo-") ? 200 : 2000,
-    refreshInterval: (result) => result && isRunInProgress(result.data) ? (result.demo ? 300 : 5000) : 0,
+    dedupingInterval: 2000,
+    refreshInterval: (result) => result && isRunInProgress(result.data) ? 5000 : 0,
   });
 }
 
@@ -68,11 +63,13 @@ export function resumeSubmission(id: string) {
 }
 
 export async function answerSubmission(id: string, answer: BrokerAnswer, demo: boolean): Promise<AnswerResult> {
-  return demo ? mockAnswer(id, answer) : postJson(`${apiPath(id)}/answer`, answer);
+  void demo;
+  return postJson(`${apiPath(id)}/answer`, answer);
 }
 
 export async function testWatchDelivery(id: string, delivery: WatchDelivery, demo: boolean): Promise<WatchResult> {
-  return demo ? mockWatch(id, delivery) : postJson(`${apiPath(id)}/watch/test`, delivery);
+  void demo;
+  return postJson(`${apiPath(id)}/watch/test`, delivery);
 }
 
 interface RevisionRecord {
@@ -85,7 +82,6 @@ interface RevisionRecord {
 export function usePriorQuotes(id: string, revision: number, recordId: string | null | undefined, demo: boolean) {
   const key = revision > 0 ? ["prior-quotes", id, revision, recordId, demo] : null;
   return useSWR<PriorQuote[]>(key, async () => {
-    if (demo) return mockPriorQuotes(id);
 
     // The audit chain supplies record IDs for revisions that no longer appear in the submission view.
     const audit = await apiJson<AuditExport>(`/api/audit/${encodeURIComponent(id)}/export`);
@@ -104,26 +100,21 @@ export function usePriorQuotes(id: string, revision: number, recordId: string | 
 export function useRecord(recordId: string | null | undefined, demo: boolean) {
   const path = recordId ? `/api/records/${encodeURIComponent(recordId)}` : null;
   return useSWR(path, () => {
-    if (!demo) return apiJson<SignedRecord>(path!);
-    const record = mockRecord(recordId!);
-    if (!record) throw new ApiError("This demo record is unavailable.", 404);
-    return record;
+    return apiJson<SignedRecord>(path!);
   }, { shouldRetryOnError: false });
 }
 
 export function useAudit(id: string, ready: boolean, demo: boolean) {
   const path = `/api/audit/${encodeURIComponent(id)}/export`;
-  return useSWR(ready ? path : null, () => demo ? mockAudit(id) : apiJson<AuditExport>(path), {
+  return useSWR(ready ? path : null, () => apiJson<AuditExport>(path), {
     shouldRetryOnError: false,
   });
 }
 
 export function verifyRecord(recordJson: string, signature: string, demo?: boolean) {
   const live = () => postJson<RecordVerification>("/api/records/verify", { record_json: recordJson, signature_b64: signature });
-  const offline = () => mockVerify(recordJson, signature);
-  if (demo === true) return offline().then((data) => ({ data, demo: true }));
-  if (demo === false) return live().then((data) => ({ data, demo: false }));
-  return withDemo(live, offline);
+  void demo;
+  return live().then((data) => ({ data, demo: false }));
 }
 
 export function runChaos() {
