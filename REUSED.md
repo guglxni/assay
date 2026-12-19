@@ -14,6 +14,7 @@ The ContextCon Build rules allow open source libraries if you disclose what you 
 | RapidFuzz | https://github.com/rapidfuzz/RapidFuzz | MIT | Name matching |
 | cryptography | https://github.com/pyca/cryptography | Apache-2.0 or BSD-3-Clause | Ed25519 signatures |
 | SearXNG (container, unmodified) | https://github.com/searxng/searxng | AGPL-3.0 | Self-hosted search fallback |
+| LiteLLM | https://github.com/BerriAI/litellm | MIT (core; the `enterprise/` folder is separately licensed and not used) | One adapter for any LLM provider, bring your own key |
 | x402 (if used) | https://github.com/coinbase/x402 | see repo | Testnet premium payment |
 
 ## Written before 11:00 AM
@@ -24,4 +25,4 @@ The ContextCon Build rules allow open source libraries if you disclose what you 
 
 - Crustdata API (company identify, enrich, person search, web search, watcher)
 - GLEIF LEI data (if used)
-- An Anthropic Claude model (named in the README's "Models and tools")
+- An LLM chosen by the user through LiteLLM (bring your own key); the model used for the demo is named in the README's "Models and tools"

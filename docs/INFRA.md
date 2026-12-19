@@ -68,8 +68,8 @@ Possible, but the settings file needs an Azure Files mount, which takes longer t
 
 ```
 CRUSTDATA_API_KEY=
-ANTHROPIC_API_KEY=
-ASSAY_LLM_MODEL=
+LLM_MODEL=
+LLM_API_KEY=
 SEARXNG_URL=
 ASSAY_DB_PATH=assay.db
 ASSAY_SIGNING_KEY_PATH=~/.assay/ed25519.key

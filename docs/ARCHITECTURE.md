@@ -18,7 +18,7 @@ flowchart LR
   subgraph BE[Backend: pipeline and adapters]
     Intake --> Resolve --> Verify --> Compare --> Price --> Decide --> Issue
     Verify --> Adapters
-    Adapters[Crustdata, web search, SearXNG, crawl4ai, GLEIF, LLM]
+    Adapters[Crustdata, web search, SearXNG, crawl4ai, GLEIF, LLM via LiteLLM]
     Ledger[(SQLite ledger)]
   end
   FE -- HTTP and SSE --> MW
@@ -28,7 +28,7 @@ flowchart LR
 
 ### Frontend (web/)
 
-Next.js App Router, TypeScript, Tailwind, shadcn/ui. It never calls Crustdata or the LLM directly. It posts submissions, opens an EventSource on `/api/submissions/{id}/events`, and renders the ledger state. Details in FRONTEND.md and DESIGN.md.
+Next.js App Router, TypeScript, Tailwind, shadcn/ui. It never calls Crustdata or the LLM directly. A Settings panel lets the user pick a LiteLLM `provider/model` and paste their own LLM key; both live only in the browser's sessionStorage and are sent on each API request in the `X-Assay-LLM-Model` and `X-Assay-LLM-Key` headers. It posts submissions, opens an EventSource on `/api/submissions/{id}/events`, and renders the ledger state. Details in FRONTEND.md and DESIGN.md.
 
 ### Middleware (api/app/main.py)
 
@@ -36,6 +36,7 @@ Next.js App Router, TypeScript, Tailwind, shadcn/ui. It never calls Crustdata or
 - Computes the idempotency key: SHA-256 of the normalised submission bytes plus the email Message-ID if present. A repeat POST returns the existing submission id.
 - Orchestrator: a single async worker loop. For a submission it reads the first step not marked done in the ledger and runs it. On process start it scans for submissions with unfinished steps and resumes them. This is the crash-resume.
 - Publishes step events (started, fact_added, fact_state, step_done, error) to an in-process queue that feeds SSE.
+- Reads the BYOK headers into a request-scoped `LLMConfig` held in memory for the run of that submission only. It is never persisted, so a resume after a crash uses the server default (`LLM_MODEL` / `LLM_API_KEY`) if set, or stops the LLM step with "LLM key needed" until the user resumes from the browser with their key.
 - Exposes the chaos runner and the fault-injection flag.
 
 ### Backend (api/app/pipeline, adapters, math, ledger)
@@ -51,6 +52,15 @@ Pipeline steps are pure functions of ledger input to ledger output, plus adapter
 | price | verified exposure, modifiers | premium worksheet | app/math/pricing, rates.yaml |
 | decide | states, worksheet, guidelines | quote, refer or decline; the one question | guidelines.yaml, LLM writes reasons only |
 | issue | decision | quote letter, broker draft, signed record | cryptography (Ed25519) |
+
+### LLM adapter (api/app/adapters/llm.py)
+
+The only module that imports `litellm`. One call, `complete_json(prompt, schema, config)`:
+
+1. Resolve the config: the request's BYOK model and key, else the server default, else raise `LLMNotConfigured` (a visible step error, not a crash).
+2. If `litellm.supports_response_schema(model)` is true, pass `response_format` with the Pydantic model's JSON schema; otherwise request JSON mode and validate with Pydantic, with one repair retry that sends the validation error back.
+3. Provider errors and timeouts go through the same tenacity retry and fault-injection path as the other adapters (`llm_bad_key`, `llm_timeout`). Auth errors are not retried.
+4. Every result is returned with `{provider, model, prompt_version}` for the ledger. The key is passed as `api_key` and scrubbed from any exception text before it is logged or stored.
 
 ## End-to-end sequence
 

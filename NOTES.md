@@ -5,6 +5,7 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 | Time | What we tried | Worked? | Why, and what we did next |
 | --- | --- | --- | --- |
 | 11:00 | Picked Underwriting plus Messy data; group health as the policy line | Yes | Sample request is Crustdata-shaped; per-employee pricing makes verified headcount matter |
+| 12:50 | Switched the LLM from the Anthropic SDK to LiteLLM with bring-your-own-key | Decided | Any provider works; the user's key stays in the browser and is sent per request; server default only for our demo |
 | | | | |
 
 ## Approaches considered

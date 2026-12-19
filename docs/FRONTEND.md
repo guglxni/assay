@@ -9,7 +9,7 @@ cd web
 # table badge card tabs sheet dialog progress tooltip button textarea alert skeleton
 ```
 
-`NEXT_PUBLIC_API_URL=http://localhost:8000` in `web/.env.local`. The frontend never holds an API key.
+`NEXT_PUBLIC_API_URL=http://localhost:8000` in `web/.env.local`. The frontend never holds the Crustdata key. The only key it ever holds is the user's own LLM key, in sessionStorage (see Settings panel).
 
 ## Routes
 
@@ -21,6 +21,16 @@ cd web
 | `/s/[id]/letter` | Printable quote letter |
 | `/chaos` | Failure tests: run button and pass table |
 | `/verify` | Paste a record and signature, see valid or invalid |
+
+## Settings panel (bring your own LLM key)
+
+A gear button in the header opens a Sheet:
+
+- **Provider and model**: a text field for the LiteLLM `provider/model` string with suggestions (for example `openai/gpt-4o-mini`, `anthropic/claude-...`, `gemini/gemini-...`, `groq/...`).
+- **API key**: a password field. Stored in `sessionStorage` only, never localStorage or cookies; cleared with a "Forget key" button or when the tab closes.
+- **Status line**: "Using your key (openai/gpt-4o-mini)" or "Using the server default" or "No LLM configured".
+- Every API call adds `X-Assay-LLM-Model` and `X-Assay-LLM-Key` headers when set (one `apiFetch` helper). The SSE stream needs no key.
+- If a run stops with "LLM key needed" or "LLM key rejected by provider", the run view links to the Settings panel and offers Resume.
 
 ## The underwriter evidence board (Evidence tab)
 
@@ -67,4 +77,4 @@ Button "Run failure tests". Table: case, what was injected, expected behaviour, 
 
 ## Components to write
 
-`FactStateBadge`, `ProvenanceChip`, `SourceSheet`, `OverrideDialog`, `EvidenceTable`, `ScoreLine`, `CompanyCard`, `PipelineProgress`, `WorksheetTable`, `DecisionBanner`, `QuestionCard`, `RecordPanel`, `ChaosTable`, `DropZone`.
+`SettingsSheet`, `FactStateBadge`, `ProvenanceChip`, `SourceSheet`, `OverrideDialog`, `EvidenceTable`, `ScoreLine`, `CompanyCard`, `PipelineProgress`, `WorksheetTable`, `DecisionBanner`, `QuestionCard`, `RecordPanel`, `ChaosTable`, `DropZone`.
