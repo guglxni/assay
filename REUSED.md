@@ -60,9 +60,9 @@ The ContextCon Build rules allow open source libraries if you disclose what you 
 | swr | MIT | Data fetching |
 | react-markdown, remark-gfm | MIT | Rendering the quote letter (GFM tables) |
 | geist | OFL-1.1 | Geist Mono for identifiers and amounts |
-| [Familjen Grotesk](https://github.com/Familjen-Sthlm/familjen-grotesk) | OFL-1.1 | Interface typeface, self-hosted through Next.js font optimization |
-| [motion](https://github.com/motiondivision/motion) | MIT | React animation for the v2 landing and run views |
-| [@number-flow/react](https://github.com/barvian/number-flow) | MIT | Premium transitions for the v2 landing and run views |
+| [Familjen Grotesk](https://github.com/Familjen-Sthlm/familjen-grotesk) | OFL-1.1 | Landing and workspace typeface, self-hosted through Next.js font optimization |
+| [motion](https://github.com/motiondivision/motion) | MIT | Headcount evidence and broker question transitions on the landing page, plus run-view motion |
+| [@number-flow/react](https://github.com/barvian/number-flow) | MIT | Indian-formatted premium transitions for the landing replay and run views |
 | eslint, eslint-config-next, typescript (Apache-2.0), @types/* | MIT / Apache-2.0 | Lint and typecheck |
 
 ## Container images and deployment

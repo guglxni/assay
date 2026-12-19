@@ -104,6 +104,11 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 - The #16 browser dry run reached all five run pages and a typed company on port 8000. The clean case referred under R-SCORE-01 and kept its quote ID on repeat. The injected case flagged the hidden instruction and matched the clean case's decision and premium. The contradictory case showed the persisted referral and broker question. The unknown applicant declined after fallback verification, and the typed company quoted. The signed record and audit chain verified in the browser.
 - For #16, Ruff passed. Plain pytest aborted on the shared PyTorch import. Disabling PyTorch got 76 tests through and blocked OCR for the scanned sample. The locally available CPU PyTorch 2.8 build and bundled public-suffix list passed all 77 tests, including the scan.
 
+- For #54, matched the landing sample to the local ledger and the source files. The clean board shows six of eight verified and a 0.71 score. Its signed record verified. The contradictory worksheet and its broker-answer revision supplied both premiums and both questions.
+- For #54, the first browser pass found cramped evidence labels and horizontal overflow with large browser text. Grouping the state and source with each mobile claim, sharing the field provenance, and stacking the evidence rows at enlarged type fixed the overflow.
+- For #54, foundation PR #58 supplied the shared font, shell, tokens, Motion and NumberFlow. The linked worktree index lock was denied. A writable clone starting at the merged foundation allowed the final build and publish.
+- For #54, replayed all five public bundles against the local API. Duplicate uploads reused the saved submission and quote IDs. A fresh Delhivery submission showed the Groq daily quota error, and the earlier typed-company run was still readable.
+
 ## What we left out and why
 | 15:05 | Groq hit its daily request cap on gpt-oss-120b during a live run. Added LLM_FALLBACK_MODEL (comma list, server default only, same key): a daily-cap 429 is not retried and moves to the next model. Worked: test passes, 20b answers. |
 
