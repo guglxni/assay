@@ -1259,6 +1259,10 @@
     flex-basis: 100%;
   }
 
+  .option span {
+    padding-inline: 10px;
+  }
+
   .demoAmount strong {
     font-size: min(2.75rem, 10vw);
   }

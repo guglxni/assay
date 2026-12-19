@@ -107,7 +107,9 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 - For #54, matched the landing sample to the local ledger and the source files. The clean board shows six of eight verified and a 0.71 score. Its signed record verified. The contradictory worksheet and its broker-answer revision supplied both premiums and both questions.
 - For #54, the first browser pass found cramped evidence labels and horizontal overflow with large browser text. Grouping the state and source with each mobile claim, sharing the field provenance, and stacking the evidence rows at enlarged type fixed the overflow.
 - For #54, foundation PR #58 supplied the shared font, shell, tokens, Motion and NumberFlow. The linked worktree index lock was denied. A writable clone starting at the merged foundation allowed the final build and publish.
-- For #54, replayed all five public bundles against the local API. Duplicate uploads reused the saved submission and quote IDs. A fresh Delhivery submission showed the Groq daily quota error, and the earlier typed-company run was still readable.
+- For #54, replayed all five public bundles against the local API. Duplicate uploads reused the saved submission and quote IDs. A fresh Delhivery submission hit the default Groq model's daily quota.
+- For #54, retried Delhivery on an isolated API with the fallback model from main. The host PyTorch import aborted on the first launch. With optional PyTorch disabled for this text-only test, the worker resumed, referred the submission and returned the same quote ID on retry.
+- For #54, checked the headcount replay, reset, links and reduced motion with Chromium at 1440 and 390. The last screenshot pass kept both controls side by side at 390 so the full broker question fits on screen. The final taste pass reported no clipping, reflow or contrast findings.
 
 ## What we left out and why
 | 15:05 | Groq hit its daily request cap on gpt-oss-120b during a live run. Added LLM_FALLBACK_MODEL (comma list, server default only, same key): a daily-cap 429 is not retried and moves to the next model. Worked: test passes, 20b answers. |
