@@ -1,3 +1,4 @@
 # Optional heavy extras for local runs: layout-aware PDF and OCR, and site crawling.
 docling>=2.0
 crawl4ai>=0.4
+onnxruntime>=1.20  # RapidOCR backend for docling OCR (PP-OCRv6), CPU only

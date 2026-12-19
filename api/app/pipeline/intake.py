@@ -168,6 +168,10 @@ def merge_claims(raw: list[dict]) -> tuple[list[dict], list[dict]]:
                 hit["staff"] = c["staff"]
             if c["field"] == "office" and c["value"] != hit["value"]:
                 hit["variants"] = sorted(set(hit.get("variants", [])) | {c["value"]})
+                # show the spelling that is a known place ("Mumbai", not a typo like "Mumbia"); both stay recorded
+                if c["value"].lower() in pii.INDIAN_PLACES and hit["value"].lower() not in pii.INDIAN_PLACES:
+                    hit["variants"] = sorted((set(hit["variants"]) - {c["value"]}) | {hit["value"]})
+                    hit["value"] = c["value"]
             continue
         merged.append({**c, "also_in": []})
     contradictions = []
@@ -206,7 +210,8 @@ async def intake(ctx: StepContext) -> dict:
         for p in doc.pages:
             p.text = pii.redact_text(p.text, places)
             notes += security_notes(doc.name, p.text)
-        parsed.append({"file": doc.name, "parser": doc.parser, "pages": len(doc.pages), "note": doc.note})
+        parsed.append({"file": doc.name, "parser": doc.parser, "pages": len(doc.pages), "note": doc.note,
+                       "ocr": documents.OCR_ENGINE if doc.parser == "docling" else None})
         if doc.rows:
             claims, census = _rows_to_claims(doc)
             raw += claims
@@ -253,6 +258,7 @@ async def intake(ctx: StepContext) -> dict:
         "summary": f"{len(claims)} claims from {len(files)} file(s)"
                    + (f", {len(contradictions)} contradiction(s)" if contradictions else ""),
         "claims": len(claims), "files": parsed, "contradictions": contradictions, "missing": missing,
-        "dropped": dropped, "census": census_info, "llm": llm_meta, "security_notes": notes,
+        "dropped": dropped, "census": census_info, "llm": llm_meta,
+        "security_notes": list({(n.get("file"), n.get("quote")): n for n in notes}.values()),
         "pii_engine": pii.engine_name(),
     }

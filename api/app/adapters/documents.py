@@ -11,9 +11,11 @@ import csv
 import email
 import io
 import logging
+import shutil
 import tempfile
 from dataclasses import dataclass, field
 from email import policy
+from functools import lru_cache
 from pathlib import Path
 
 log = logging.getLogger("assay.documents")
@@ -49,13 +51,41 @@ def _docling_available() -> bool:
         return False
 
 
+@lru_cache(maxsize=1)
+def _converter():
+    """docling converter with a CPU OCR engine (NOTES.md 14:20, docs/ARCHITECTURE.md):
+    1. RapidOCR on onnxruntime with PP-OCRv6 small (Apache-2.0, about 1 GB RAM, no GPU), when onnxruntime is installed;
+    2. the Tesseract CLI, when installed;
+    3. docling's default. Its PyTorch OCR weights failed to load under PyTorch 2.6+, leaving scans empty."""
+    from docling.datamodel.base_models import InputFormat
+    from docling.datamodel.pipeline_options import PdfPipelineOptions, RapidOcrOptions, TesseractCliOcrOptions
+    from docling.document_converter import DocumentConverter, PdfFormatOption
+
+    global OCR_ENGINE
+    try:
+        import onnxruntime  # noqa: F401
+
+        ocr = RapidOcrOptions(lang=["en"], backend="onnxruntime", model_size="small", detect_orientation=True)
+        OCR_ENGINE = "rapidocr-onnxruntime-ppocrv6-small"
+    except ImportError:
+        if not shutil.which("tesseract"):
+            OCR_ENGINE = "docling-default"
+            return DocumentConverter()
+        ocr = TesseractCliOcrOptions(lang=["eng"])
+        OCR_ENGINE = "tesseract-cli"
+    opts = PdfPipelineOptions(do_ocr=True, ocr_options=ocr)
+    return DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=opts)})
+
+
+OCR_ENGINE = "not-loaded"
+
+
 def _pdf_docling(name: str, data: bytes) -> list[Page]:
-    from docling.document_converter import DocumentConverter
 
     with tempfile.TemporaryDirectory() as td:
         p = Path(td) / name
         p.write_bytes(data)
-        result = DocumentConverter().convert(str(p))
+        result = _converter().convert(str(p))
         doc = result.document
         pages: list[Page] = []
         n_pages = len(getattr(doc, "pages", {}) or {}) or 1

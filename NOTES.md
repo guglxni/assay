@@ -27,6 +27,13 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 | 13:35 | Crustdata credits used in development so far | Log | search about 13.6, identify 0.6 (CLI) + 0.4 (run), enrich 2.0 (CLI) + 2.0 (run). Balance 15,184.41 |
 | 13:36 | Intake drops office, name and director values with no letters | Yes | A stand-in LLM split "Rs 3,00,000" into an office "00"; a real model could too |
 | 13:36 | Demo LLM: Groq `groq/openai/gpt-oss-120b` (free tier) as server default | Yes | LiteLLM reports supports_response_schema True for it (llama-3.3-70b is False, so it would use JSON mode plus repair) |
+| 13:51 | Groq free key checked with one call, then pune-clean run fully live (Crustdata + Groq gpt-oss-120b + fallbacks) | Yes | Refer at S_m 0.71; Nagpur question; 3.4 credits. LLM judgments record provider groq, model and prompt version |
+| 13:55 | Letter citation filter split "Pvt. Ltd." as two sentences and dropped half a sentence | Fixed | Abbreviations protected before splitting; test added |
+| 13:58 | Groq free tier rate limit (requests per minute) failed the injected sample | Fixed | LLM retries honour retry-after on RateLimitError, up to 5 attempts |
+| 14:05 | docling default OCR (RapidOCR on PyTorch) failed to load its weights under PyTorch 2.6+, so the scanned messy form gave no text | Fixed | Tesseract CLI tried first: worked but split labels from values |
+| 14:20 | OCR engine chosen: RapidOCR on onnxruntime, PP-OCRv6 small, via docling RapidOcrOptions | Yes | docling.org bench: Tesseract 96.1% vs RapidOCR onnx 93.3% words on clean print; paperrust.org (24 Nov 2026): PP-OCRv6 small better on bad scans and 69% vs 31% on handwriting, faster, about 1 GB RAM, CPU only. On our scan it kept label and value together, 0.7 s warm. Tesseract stays as fallback |
+| 14:22 | Office typo "Mumbia" (csv) merged with "Mumbai" (pdf) now shows the known spelling | Yes | Typo kept as a variant |
+| 14:25 | Live runs of all five samples | Yes | clean refer 0.71; messy refer 0.73 (OCR + trading name); contradictory refer with headcount question; injected refer with N-SEC-01, same premium as clean; unknown decline D-UNRES-01, nothing guessed. About 12 credits in all |
 | | | | |
 
 ## Approaches considered

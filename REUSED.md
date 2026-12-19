@@ -8,6 +8,9 @@ The ContextCon Build rules allow open source libraries if you disclose what you 
 | Next.js | https://github.com/vercel/next.js | MIT | Frontend |
 | shadcn/ui | https://github.com/shadcn-ui/ui | MIT | UI components |
 | docling | https://github.com/docling-project/docling | MIT | Parsing PDFs, spreadsheets and emails |
+| RapidOCR | https://github.com/RapidAI/RapidOCR | Apache-2.0 | OCR for scanned PDFs through docling (PP-OCRv6 small models) |
+| onnxruntime | https://github.com/microsoft/onnxruntime | MIT | CPU inference backend for RapidOCR |
+| Tesseract | https://github.com/tesseract-ocr/tesseract | Apache-2.0 | OCR fallback (system binary) |
 | crawl4ai (planned, not used) | https://github.com/unclecode/crawl4ai | Apache-2.0 | Replaced by a plain httpx fetch of the company site (see NOTES.md 14:00) |
 | httpx | https://github.com/encode/httpx | BSD-3-Clause | HTTP client |
 | tenacity | https://github.com/jd/tenacity | Apache-2.0 | Retries |

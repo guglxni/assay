@@ -121,3 +121,18 @@ async def test_audit_export_verifies_and_detects_tamper():
                         (sid,))
     r2 = client.get(f"/audit/{sid}/export").json()
     assert not r2["verified"] and not r2["chain_verify"]["valid"]
+
+
+def test_keep_cited_does_not_split_company_abbreviations():
+    from app.pipeline.issue import keep_cited
+    out, dropped = keep_cited("We matched Dexters Logistics Pvt. Ltd. and its domain [f1]. No source here.", {"f1"})
+    assert out == "We matched Dexters Logistics Pvt. Ltd. and its domain [f1]." and dropped == 1
+
+
+def test_office_typo_merges_under_known_spelling():
+    from app.pipeline.intake import merge_claims
+    a = {"field": "office", "value": "Mumbia", "staff": 30, "provenance": {"file": "locations.csv", "quote": "Mumbia, 30"}}
+    b = {"field": "office", "value": "Mumbai", "staff": None, "provenance": {"file": "proposal.pdf", "quote": "Mumbai"}}
+    merged = merge_claims([a, b])[0]
+    office = [m for m in merged if m["field"] == "office"]
+    assert len(office) == 1 and office[0]["value"] == "Mumbai" and "Mumbia" in office[0]["variants"]

@@ -45,7 +45,7 @@ Pipeline steps are pure functions of ledger input to ledger output, plus adapter
 
 | Step | Input | Output | Adapters |
 | --- | --- | --- | --- |
-| intake | raw files | claims with provenance, contradictions | docling, LLM (structured output) |
+| intake | raw files | claims with provenance, contradictions | docling (OCR: RapidOCR PP-OCRv6 on onnxruntime, Tesseract fallback), LLM (structured output) |
 | resolve | applicant name, domain, city | one company record or unresolved, merge log | Crustdata Identify (free), RapidFuzz, LLM tie-break |
 | verify | claims, company id | observations per claim with sources | Crustdata Enrich, Person Search, Web Search; fallbacks SearXNG, crawl4ai, GLEIF |
 | compare | claims, observations | fact states, confidence, FActScore line | app/math |
