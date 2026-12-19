@@ -1,0 +1,10 @@
+flowchart TB
+  classDef q fill:#E3EFEB,stroke:#0E5A4A,color:#121417
+  classDef dec fill:#FDECEC,stroke:#C25450,color:#121417
+  classDef ref fill:#FFF7E0,stroke:#E0C068,color:#121417
+  classDef quote fill:#0E5A4A,stroke:#0E5A4A,color:#FFFFFF
+  F(["Facts with states, score S_m, worksheet"]) --> X{"Exclusion applies, or<br/>company unresolved and S_m < 0.5?"}:::q
+  X -- "yes" --> D(["Decline"]):::dec
+  X -- "no" --> R{"Any referral rule?<br/>unresolved, S_m < 0.8, material fact differs<br/>or conflicts, self-contradiction, no headcount,<br/>over 1,000 lives, sanctions hit"}:::q
+  R -- "yes" --> RF(["Refer, with one broker question<br/>picked by premium impact"]):::ref
+  R -- "no" --> Q(["Quote at the illustrative premium"]):::quote

@@ -1,0 +1,21 @@
+flowchart TB
+  classDef code fill:#E3EFEB,stroke:#0E5A4A,color:#121417
+  classDef model fill:#FFFFFF,stroke:#9AA8A2,color:#121417
+  classDef stop fill:#0E5A4A,stroke:#0E5A4A,color:#FFFFFF
+  classDef store fill:#FFF7E0,stroke:#E0C068,color:#121417
+  Start(["Claim to verify"]) --> Settled{"Do the observations<br/>settle the claim?<br/>(state rules in code)"}:::code
+  Settled -- "verified, differs or conflicting" --> S1(["Stop: settled"]):::stop
+  Settled -- "not yet" --> Steps{"Steps < 6?"}:::code
+  Steps -- "no" --> S2(["Stop: max steps, unverified"]):::stop
+  Steps -- "yes" --> First{"First step?"}:::code
+  First -- "yes" --> Enrich["crustdata_enrich<br/>shared once per submission"]:::code
+  First -- "no" --> Choose["Model picks the next tool<br/>web search, web fetch, crawl,<br/>SearXNG, GLEIF, jobs, identify"]:::model
+  Choose --> Valid{"Known tool, valid args,<br/>not a repeat?"}:::code
+  Valid -- "no" --> S3(["Stop: error, unverified"]):::stop
+  Valid -- "yes" --> Budget{"Credit reserve fits<br/>the claim budget?"}:::code
+  Enrich --> Budget
+  Budget -- "no" --> S4(["Stop: budget, unverified"]):::stop
+  Budget -- "yes" --> Intent["Save intent to the ledger"]:::store
+  Intent --> Call["Call the adapter<br/>cache, retries, credit log"]:::code
+  Call --> Record["Save step: tool, args, summary,<br/>credits, source URL, time"]:::store
+  Record --> Settled

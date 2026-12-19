@@ -2,30 +2,79 @@
 
 ## Diagram
 
-```mermaid
-flowchart LR
-  Broker["Broker files or pasted text"] --> Web["Next.js web app"]
-  Web -->|"Submit with optional BYOK headers"| API["FastAPI validation and idempotency"]
-  API --> Intake
+![Assay system architecture](diagrams/system.png)
 
-  subgraph Pipeline["Underwriting pipeline"]
-    Intake["Intake: extract claims"] --> Resolve["Resolve: find one company"]
-    Resolve --> Verify["Verify: collect observations"]
-    Verify --> Compare["Compare: assign five fact states"]
-    Compare --> Price["Price: build illustrative worksheet"]
-    Price --> Decide["Decide: quote, refer or decline"]
-    Decide --> Issue["Issue: letter, signed record and broker draft"]
+The same diagram as Mermaid source, which GitHub renders inline. Every figure in this folder has its source beside it in [`docs/diagrams/`](diagrams/): `.mmd` files render with Mermaid CLI and `deployment.drawio` exports with the draw.io CLI.
+
+```mermaid
+flowchart TB
+  classDef ext fill:#FFFFFF,stroke:#9AA8A2,color:#121417
+  classDef core fill:#0E5A4A,stroke:#0E5A4A,color:#FFFFFF
+  classDef store fill:#FFF7E0,stroke:#E0C068,color:#121417
+  classDef out fill:#E3EFEB,stroke:#0E5A4A,color:#121417
+
+  subgraph Clients["Who calls Assay"]
+    Broker["Underwriter in the web app<br/>email, PDF, sheet, text or a company name"]:::ext
+    Agent["Any AI agent<br/>Claude Code, Cursor, custom"]:::ext
   end
 
-  Resolve -.->|"Identify"| Crustdata["Crustdata API"]
-  Verify -.->|"Primary evidence"| Crustdata
-  Crustdata -.->|"Gaps or errors"| Fallbacks["In order: Crustdata Web Search, SearXNG, company site, GLEIF"]
-  API -->|"Use BYOK or server default"| LLM["LiteLLM adapter"]
-  LLM <-->|"Extraction, evidence judgments and writing"| Pipeline
-  Pipeline <-->|"Persist each step and resume"| Ledger[("SQLite ledger with per-submission hash chain")]
-  Ledger --> SSE["FastAPI Server-Sent Events"]
-  SSE -->|"Stream progress to browser"| Web
+  subgraph Edge["Azure Container Apps, Central India"]
+    Web["Next.js web app<br/>landing, workspace, guided tour, /agents"]:::ext
+    API["FastAPI<br/>validation, idempotency keys, SSE"]:::core
+    MCP["MCP server /mcp<br/>verify_company_claims, get_quote, audit_export"]:::core
+  end
+
+  subgraph Pipeline["Seven persisted steps"]
+    direction LR
+    S1["1 Intake<br/>docling + RapidOCR, claims with provenance"] --> S2["2 Resolve<br/>one company"]
+    S2 --> S3["3 Verify<br/>bounded tool-calling agent per claim"]
+    S3 --> S4["4 Compare<br/>five fact states in code"]
+    S4 --> S5["5 Price<br/>illustrative rate table"]
+    S5 --> S6["6 Decide<br/>guidelines.yaml"]
+    S6 --> S7["7 Issue<br/>letter, signed record, broker draft"]
+  end
+
+  subgraph Evidence["Evidence sources"]
+    CD["Crustdata API<br/>identify, enrich, jobs, web search, web fetch"]:::ext
+    Open["SearXNG, crawl4ai, GLEIF"]:::ext
+    Sanc["OpenSanctions bulk data"]:::ext
+  end
+
+  LLM["LiteLLM adapter<br/>BYOK or Groq gpt-oss-20b<br/>words and tool choice only"]:::ext
+  Ledger[("SQLite WAL ledger<br/>per-submission hash chain")]:::store
+  Outputs["Quote letter, Ed25519 signed record,<br/>audit export, one broker question"]:::out
+
+  Broker --> Web --> API
+  Agent --> MCP --> API
+  API --> Pipeline
+  S3 <-.-> CD
+  S3 <-.-> Open
+  S2 <-.-> CD
+  S6 <-.-> Sanc
+  Pipeline <-.-> LLM
+  Pipeline <==> Ledger
+  Ledger -- "Server-Sent Events" --> Web
+  S7 --> Outputs
 ```
+
+### Figures
+
+| Figure | What it shows |
+| --- | --- |
+| [Submission lifecycle](diagrams/lifecycle.png) | Sequence from upload to evidence board, with SSE events per step |
+| [Agentic verifier](diagrams/agent.png) | The per-claim tool loop, its budget and its five stop reasons |
+| [Decision flow](diagrams/decision.png) | Decline, refer and quote rules from `guidelines.yaml` |
+| [Persist, then act](diagrams/pipeline.png) | Idempotency key, step loop and crash resume |
+| [MCP flow](diagrams/mcp.png) | An agent calling `verify_company_claims`, `get_quote` and `audit_export` |
+| [Deployment](diagrams/deployment.png) | GitHub Actions CI and CD into Azure Container Apps |
+
+### Agentic verifier
+
+![Agentic verifier loop](diagrams/agent.png)
+
+### Deployment
+
+![Deployment on Azure](diagrams/deployment.png)
 
 ## Layers
 

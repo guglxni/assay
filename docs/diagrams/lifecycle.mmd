@@ -1,0 +1,23 @@
+sequenceDiagram
+  autonumber
+  actor U as Underwriter
+  participant W as Web app
+  participant A as FastAPI
+  participant P as Pipeline
+  participant L as Ledger
+  participant C as Crustdata and open web
+  participant M as LLM (BYOK)
+  U->>W: Drop broker files or type a company
+  W->>A: POST /api/submissions (+ BYOK headers)
+  A->>L: Idempotency key, new submission
+  A-->>W: submission_id
+  W->>A: GET /events (SSE)
+  loop each of seven steps
+    P->>L: read input
+    P->>M: extract claims or pick a tool (words only)
+    P->>C: identify, enrich, search, fetch
+    P->>L: write output, mark done
+    L-->>W: step and fact events
+  end
+  P->>L: decision, worksheet, signed record
+  W-->>U: Evidence board, decision, letter, broker question
