@@ -2,9 +2,7 @@
 
 import { useState } from "react";
 import { CircleCheck, CircleX, Download, ShieldCheck } from "lucide-react";
-import { cn } from "cn";
 import { EmptyPanel, ErrorAlert, LoadingIcon, LoadingPanel } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAudit, useRecord, verifyRecord } from "@/lib/data";
@@ -14,9 +12,15 @@ export function VerificationBadge({ valid, validLabel = "Verified", invalidLabel
   valid: boolean; validLabel?: string; invalidLabel?: string;
 }) {
   const Icon = valid ? CircleCheck : CircleX;
-  return <Badge variant="outline" className={cn("gap-1.5", valid ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-rose-200 bg-rose-50 text-rose-800")}>
+  return <span className="assay-state" data-fact-state={valid ? "verified" : "differs"}>
     <Icon aria-hidden="true" />{valid ? validLabel : invalidLabel}
-  </Badge>;
+  </span>;
+}
+
+export function RecordToken({ value }: { value: string }) {
+  return <code className="assay-record-token font-mono text-xs">
+    {value.match(/.{1,8}/g)?.map((part, index) => <span key={index}>{part}</span>)}
+  </code>;
 }
 
 export function RecordPanel({ id, recordId, demo, ended }: {
@@ -59,13 +63,13 @@ function SignedRecordCard({ record, demo }: { record: SignedRecord; demo: boolea
   return (
     <Card>
       <CardHeader className="flex flex-wrap items-center justify-between gap-3">
-        <div><CardTitle>Signed decision record</CardTitle><p className="mt-1 break-words font-mono text-xs text-muted-foreground">{record.record_id}</p></div>
-        <Button size="lg" variant="outline" onClick={() => void verify()} disabled={working}>{working ? <LoadingIcon /> : <ShieldCheck aria-hidden="true" />}{working ? "Verifying" : "Verify"}</Button>
+        <div className="min-w-0"><CardTitle>Signed decision record</CardTitle><p className="mt-1 break-all font-mono text-xs text-muted-foreground">{record.record_id}</p></div>
+        <Button size="lg" variant="outline" onClick={() => void verify()} disabled={working}>{working ? <LoadingIcon /> : <ShieldCheck aria-hidden="true" />}{working ? "Verifying" : "Verify signature"}</Button>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {error != null && <ErrorAlert error={error} title="Could not verify the signature" />}
         {result && <div className="flex flex-wrap items-center gap-2.5" role="status"><VerificationBadge valid={result.valid} />
-          <span className="break-all font-mono text-xs text-muted-foreground">{result.sha256}</span></div>}
+          <RecordToken value={result.sha256} /></div>}
         <dl className="grid gap-3 sm:grid-cols-2">
           <RecordValue label="SHA-256" value={record.sha256} />
           <RecordValue label={`${record.algorithm} signature (base64)`} value={record.signature_b64} />
@@ -81,7 +85,7 @@ function SignedRecordCard({ record, demo }: { record: SignedRecord; demo: boolea
 }
 
 function RecordValue({ label, value }: { label: string; value: string }) {
-  return <div className="min-w-0 rounded-md border p-2.5"><dt className="meta-label">{label}</dt><dd className="mt-1 break-all font-mono text-xs">{value}</dd></div>;
+  return <div className="min-w-0 rounded-md border p-2.5"><dt className="meta-label">{label}</dt><dd className="mt-1"><RecordToken value={value} /></dd></div>;
 }
 
 function AuditCard({ id, audit }: { id: string; audit: AuditExport }) {
@@ -100,7 +104,8 @@ function AuditCard({ id, audit }: { id: string; audit: AuditExport }) {
   return <Card>
     <CardHeader className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <CardTitle>Audit chain: {audit.chain.length} {audit.chain.length === 1 ? "entry" : "entries"}, {verified ? "verified" : "verification failed"}</CardTitle>
+        <CardTitle>Audit chain</CardTitle>
+        <span className="text-sm text-muted-foreground">{audit.chain.length} {audit.chain.length === 1 ? "entry" : "entries"}</span>
         <VerificationBadge valid={verified} invalidLabel="Failed" />
       </div>
       <Button size="lg" variant="outline" onClick={download}><Download aria-hidden="true" />Download JSON</Button>

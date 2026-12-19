@@ -48,7 +48,7 @@ export function BrokerAnswerPanel({ id, question, demo, waiting, onRecorded }: {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><MessageSquareReply className="size-4 text-primary" aria-hidden="true" />Answer from broker</CardTitle>
-        <CardDescription id={`${formId}-evidence`}>Assay records the answer with evidence weight 0. Verification still requires an independent source.</CardDescription>
+        <CardDescription id={`${formId}-evidence`}>Verification checks the answer against independent evidence.</CardDescription>
       </CardHeader>
       <CardContent>
         <p id={`${formId}-question`} className="mb-4 text-sm font-medium">{copyText(question.text)}</p>

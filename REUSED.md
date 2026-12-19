@@ -73,3 +73,10 @@ The ContextCon Build rules allow open source libraries if you disclose what you 
 | Official Node.js image (Alpine) | https://github.com/nodejs/docker-node | MIT for Node.js, Alpine component licences vary | Build and serve the standalone web app |
 | Azure Login | https://github.com/Azure/login | MIT | GitHub Actions OIDC authentication |
 | Azure CLI | https://github.com/Azure/azure-cli | MIT | ACR login and Container Apps updates |
+
+## Workspace UI (#55)
+
+| Package | Licence | Use |
+| --- | --- | --- |
+| [motion](https://github.com/motiondivision/motion) | MIT | Pipeline progress and fact updates |
+| [@number-flow/react](https://github.com/barvian/number-flow) | MIT | Changes to the illustrative premium |

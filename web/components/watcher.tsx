@@ -87,8 +87,8 @@ export function WatcherPanel({ id, demo, canDeliver, events, refresh }: {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2"><Radio className="size-4 text-primary" aria-hidden="true" />Watcher (test delivery)</CardTitle>
-        <CardDescription>The issued quote is unchanged by test deliveries.</CardDescription>
+        <CardTitle className="flex items-center gap-2"><Radio className="size-4 text-primary" aria-hidden="true" />Watcher test delivery</CardTitle>
+        <CardDescription>Preview how a headcount change affects the illustrative premium.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {canDeliver ? <form onSubmit={simulate} aria-busy={submitting} className="flex flex-col gap-3">
@@ -114,7 +114,7 @@ export function WatcherPanel({ id, demo, canDeliver, events, refresh }: {
             {!awaitingEvent && latestEvent && <div><EventSummary event={latestEvent} /></div>}
             {latest.suggestion ? <Suggestion suggestion={latest.suggestion} />
               : <p className="text-sm text-muted-foreground">No suggestion. The illustrative premium change is 5% or less.</p>}
-          </> : <p className="text-sm text-muted-foreground">No watcher test deliveries yet.</p>}
+          </> : <p className="text-sm text-muted-foreground">No test deliveries yet.</p>}
         </div>
         {earlier.length > 0 && <section className="border-t pt-3">
           <h3 className="text-sm font-semibold">Earlier watch events</h3>

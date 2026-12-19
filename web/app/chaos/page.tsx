@@ -5,13 +5,14 @@ import { useState } from "react";
 import { ChaosTable } from "@/components/chaos-table";
 import { PipelineProgress } from "@/components/pipeline-progress";
 import { VerificationBadge } from "@/components/record-panel";
-import { DemoBadge, EmptyPanel, ErrorAlert, LoadingIcon, LoadingPanel, PageTitle } from "@/components/shared";
+import { DemoBadge, EmptyPanel, ErrorAlert, LoadingIcon, LoadingPanel } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { DataResult } from "@/lib/api";
 import { runChaos, useHealth } from "@/lib/data";
 import { mockCrashResume, mockCrashSnapshot } from "@/lib/mock";
 import type { ChaosResult } from "@/lib/types";
+import "../s/workspace.css";
 
 export default function ChaosPage() {
   const health = useHealth();
@@ -35,16 +36,20 @@ export default function ChaosPage() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <PageTitle title="Failure tests" detail="Check how the pipeline handles provider failures, conflicting evidence and repeat submissions."
-        demo={result?.demo ?? health.data?.demo}
-        action={<Button size="lg" onClick={() => void run()} disabled={working} aria-busy={working}>
+    <div className="assay-work assay-tool">
+      <header className="assay-tool-header">
+        <div>
+          <div className="flex flex-wrap items-center gap-3"><h1>Failure tests</h1>{(result?.demo ?? health.data?.demo) && <DemoBadge />}</div>
+          <p>Check how the pipeline handles source failures, conflicting evidence and repeat submissions.</p>
+        </div>
+        <Button size="lg" onClick={() => void run()} disabled={working} aria-busy={working}>
           {working ? <LoadingIcon /> : <Activity aria-hidden="true" />}{working ? "Running failure tests" : "Run failure tests"}
-        </Button>} />
+        </Button>
+      </header>
       {error != null && <ErrorAlert error={error} title="Could not run failure tests" retry={() => void run()} />}
       {working && <LoadingPanel label="Running failure tests" />}
       {result && <ChaosTable result={result.data} />}
-      {!working && !result && error == null && <div className="surface"><EmptyPanel title="No failure test results yet" detail="Run the suite to see what each case injects and how the pipeline responds." /></div>}
+      {!working && !result && error == null && <div className="surface"><EmptyPanel title="No results yet" detail="Run the tests to see what failed and how the pipeline responded." /></div>}
       <Card>
         <CardHeader>
           <CardTitle className="flex flex-wrap items-center gap-2">Kill and resume <DemoBadge /></CardTitle>
