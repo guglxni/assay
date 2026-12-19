@@ -22,6 +22,35 @@ from .util import canonical_json, now_iso, sha256_hex
 STEPS = ["intake", "resolve", "verify", "compare", "price", "decide", "issue"]
 GENESIS = "0" * 64
 
+QUOTES_SCHEMA = """
+CREATE TABLE IF NOT EXISTS quotes (
+  submission_id TEXT NOT NULL REFERENCES submissions(id),
+  quote_id TEXT UNIQUE NOT NULL,
+  outcome TEXT NOT NULL,
+  worksheet_json TEXT NOT NULL,
+  premium_inr INTEGER,
+  rates_version TEXT, guidelines_version TEXT,
+  letter_md TEXT, broker_email_md TEXT,
+  question_json TEXT,
+  revision INTEGER NOT NULL DEFAULT 0,
+  superseded_by TEXT REFERENCES quotes(quote_id),
+  PRIMARY KEY (submission_id, revision)
+);
+"""
+
+RECORDS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS records (
+  id TEXT PRIMARY KEY,
+  submission_id TEXT NOT NULL REFERENCES submissions(id),
+  record_json TEXT NOT NULL,
+  sha256 TEXT NOT NULL,
+  signature_b64 TEXT NOT NULL,
+  issued_at TEXT NOT NULL,
+  revision INTEGER GENERATED ALWAYS AS (COALESCE(json_extract(record_json, '$.revision'), 0)),
+  UNIQUE (submission_id, revision)
+);
+"""
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS submissions (
   id TEXT PRIMARY KEY,
@@ -30,7 +59,8 @@ CREATE TABLE IF NOT EXISTS submissions (
   status TEXT NOT NULL,
   applicant_name TEXT,
   applicant_domain TEXT,
-  raw_files_json TEXT NOT NULL
+  raw_files_json TEXT NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS files (
   submission_id TEXT NOT NULL REFERENCES submissions(id),
@@ -96,23 +126,10 @@ CREATE TABLE IF NOT EXISTS cache (
   fetched_at TEXT NOT NULL,
   credits_used REAL
 );
-CREATE TABLE IF NOT EXISTS quotes (
-  submission_id TEXT PRIMARY KEY REFERENCES submissions(id),
-  quote_id TEXT UNIQUE NOT NULL,
-  outcome TEXT NOT NULL,
-  worksheet_json TEXT NOT NULL,
-  premium_inr INTEGER,
-  rates_version TEXT, guidelines_version TEXT,
-  letter_md TEXT, broker_email_md TEXT,
-  question_json TEXT
-);
-CREATE TABLE IF NOT EXISTS records (
+CREATE TABLE IF NOT EXISTS watch_events (
   id TEXT PRIMARY KEY,
-  submission_id TEXT UNIQUE NOT NULL REFERENCES submissions(id),
-  record_json TEXT NOT NULL,
-  sha256 TEXT NOT NULL,
-  signature_b64 TEXT NOT NULL,
-  issued_at TEXT NOT NULL
+  submission_id TEXT NOT NULL REFERENCES submissions(id),
+  payload_json TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS payments (
   submission_id TEXT PRIMARY KEY REFERENCES submissions(id),
@@ -149,7 +166,8 @@ CREATE TABLE IF NOT EXISTS ledger_entries (
 );
 CREATE INDEX IF NOT EXISTS ix_events_sub ON events(submission_id, id);
 CREATE INDEX IF NOT EXISTS ix_entries_sub ON ledger_entries(submission_id, seq);
-"""
+CREATE INDEX IF NOT EXISTS ix_watch_events_sub ON watch_events(submission_id);
+""" + QUOTES_SCHEMA + RECORDS_SCHEMA
 
 _local = threading.local()
 # The chaos runner points one task at its own database without touching the live worker.
@@ -163,7 +181,35 @@ def connect(path: str | None = None) -> sqlite3.Connection:
     conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA busy_timeout=30000")
     conn.executescript(SCHEMA)
+    _migrate_revisions(conn)
     return conn
+
+
+def _columns(conn: sqlite3.Connection, table: str) -> set[str]:
+    return {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+
+
+def _migrate_revisions(conn: sqlite3.Connection) -> None:
+    if {"revision", "superseded_by"} <= _columns(conn, "quotes"):
+        return
+    with tx(conn):
+        if "revision" not in _columns(conn, "submissions"):
+            conn.execute("ALTER TABLE submissions ADD COLUMN revision INTEGER NOT NULL DEFAULT 0")
+        if "superseded_by" not in _columns(conn, "quotes"):
+            conn.execute("ALTER TABLE quotes ADD COLUMN superseded_by TEXT REFERENCES quotes(quote_id)")
+        if "revision" in _columns(conn, "quotes"):
+            return
+        # Rebuild the two tables to change their unique keys. Copy signed JSON and signatures verbatim.
+        conn.execute("ALTER TABLE quotes RENAME TO quotes_legacy")
+        conn.execute(QUOTES_SCHEMA)
+        quote_columns = ("submission_id, quote_id, outcome, worksheet_json, premium_inr, rates_version, "
+                         "guidelines_version, letter_md, broker_email_md, question_json, superseded_by")
+        conn.execute(f"INSERT INTO quotes ({quote_columns}) SELECT {quote_columns} FROM quotes_legacy")
+        conn.execute("DROP TABLE quotes_legacy")
+        conn.execute("ALTER TABLE records RENAME TO records_legacy")
+        conn.execute(RECORDS_SCHEMA)
+        conn.execute("INSERT INTO records SELECT * FROM records_legacy")
+        conn.execute("DROP TABLE records_legacy")
 
 
 def db() -> sqlite3.Connection:

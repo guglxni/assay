@@ -48,4 +48,11 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 
 ## Hardest case so far
 
+- For #15, persisted the broker answer as a replacement claim for rating, then reset verify through issue in one transaction. With provider fixtures, the contradictory sample repriced from 210 to 120 lives and retained its office-count referral.
+- For #15, migrated existing quotes and signed records to revision-aware unique keys. The migration and rerun tests preserved the old signed record and verified its signature.
+- For #14, evaluated the watcher observation and priced a confirmed-exposure scenario against the issued premium. The 141-to-180 test produced a 27.66% suggestion, and the 141-to-145 test stayed below the threshold.
+- A standard-library TypedDict failed FastAPI response validation on Python 3.11. The existing Pydantic model pattern passed.
+- The shared test environment aborted importing optional PyTorch, even with Presidio set to CPU. Disabling the optional import and using the bundled public-suffix list avoided the JIT crash and a cache write outside the workspace. All backend tests passed with these test-process settings.
+- Ran all three sample bundles and a pasted company name with the existing fake LLM and saved Crustdata fixtures. The scanned proposal used Tesseract CLI in the smoke run. All four issued a new decision record after the answer.
+
 ## What we left out and why
