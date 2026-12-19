@@ -68,6 +68,16 @@ def _retryable(e: BaseException) -> bool:
 
 
 def _wait(rs) -> float:
+    """Jittered backoff. On a provider rate limit (free tiers such as Groq allow a few requests a minute),
+    honour its retry-after header, capped at 30 s."""
+    e = rs.outcome.exception() if rs.outcome else None
+    if isinstance(e, litellm.RateLimitError):
+        headers = getattr(getattr(e, "response", None), "headers", None) or {}
+        try:
+            after = float(headers.get("retry-after") or 0)
+        except (TypeError, ValueError):
+            after = 0.0
+        return min(max(after, 2.0 * rs.attempt_number), 30.0) + random.random()
     return min(0.5 * 2 ** (rs.attempt_number - 1), 4.0) * (0.5 + random.random())
 
 
@@ -103,7 +113,7 @@ async def _call(cfg: llmconfig.LLMConfig, messages: list[dict], response_format:
                                           llm_provider=cfg.provider, model=cfg.model)
     if faults.active("llm_timeout"):
         raise litellm.Timeout(message="injected timeout", model=cfg.model, llm_provider=cfg.provider)
-    async for attempt in AsyncRetrying(stop=stop_after_attempt(3), wait=_wait,
+    async for attempt in AsyncRetrying(stop=stop_after_attempt(5), wait=_wait,
                                        retry=retry_if_exception(_retryable), reraise=True):
         with attempt:
             fn = acompletion_override.get() or _acompletion

@@ -1,0 +1,28 @@
+{
+ "legal_name": "Dexters Logistics Pvt. Ltd.",
+ "short_name": "Dexters",
+ "domain": "dexters.co.in",
+ "industry": "Logistics and express distribution",
+ "founded_year": 2010,
+ "claimed_headcount": 120,
+ "offices": [
+  [
+   "Pune",
+   70
+  ],
+  [
+   "Mumbai",
+   30
+  ],
+  [
+   "Nagpur",
+   20
+  ]
+ ],
+ "contradictory_pdf_headcount": 210,
+ "extra_office": [
+  "Nashik",
+  15
+ ],
+ "note": "Real company used only so live verification has something to check. Every claim, broker and number in the submissions is synthetic."
+}

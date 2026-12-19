@@ -54,7 +54,7 @@ def decide_rules(facts: list[dict], resolved: bool, intake: dict, worksheet: dic
     if not any(f["field"] == "headcount" for f in facts):
         fire("R-MISS-01", [])
     if intake.get("security_notes"):
-        fire("N-SEC-01", [], "; ".join(n["quote"][:120] for n in intake["security_notes"]))
+        fire("N-SEC-01", [], "; ".join(dict.fromkeys(n["quote"][:120] for n in intake["security_notes"])))
     return fired
 
 

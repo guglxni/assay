@@ -102,6 +102,10 @@ async def _extract_prose(ctx: StepContext, doc: documents.Doc) -> tuple[list[dic
         for c in result.claims:
             if "<" in c.claimed_value and "REDACTED" in c.claimed_value.upper():
                 continue  # never a claim built from a redaction placeholder
+            if c.field in ("office", "legal_name", "trading_name", "director") and not any(
+                    ch.isalpha() for ch in c.claimed_value):
+                out.append({"dropped": True, "field": c.field, "reason": "value has no letters", "file": doc.name})
+                continue
             if not quote_in(c.quote, page.text):
                 out.append({"dropped": True, "field": c.field, "reason": "quote not found verbatim",
                             "file": doc.name})
@@ -164,6 +168,10 @@ def merge_claims(raw: list[dict]) -> tuple[list[dict], list[dict]]:
                 hit["staff"] = c["staff"]
             if c["field"] == "office" and c["value"] != hit["value"]:
                 hit["variants"] = sorted(set(hit.get("variants", [])) | {c["value"]})
+                # show the spelling that is a known place ("Mumbai", not a typo like "Mumbia"); both stay recorded
+                if c["value"].lower() in pii.INDIAN_PLACES and hit["value"].lower() not in pii.INDIAN_PLACES:
+                    hit["variants"] = sorted((set(hit["variants"]) - {c["value"]}) | {hit["value"]})
+                    hit["value"] = c["value"]
             continue
         merged.append({**c, "also_in": []})
     contradictions = []
@@ -202,7 +210,8 @@ async def intake(ctx: StepContext) -> dict:
         for p in doc.pages:
             p.text = pii.redact_text(p.text, places)
             notes += security_notes(doc.name, p.text)
-        parsed.append({"file": doc.name, "parser": doc.parser, "pages": len(doc.pages), "note": doc.note})
+        parsed.append({"file": doc.name, "parser": doc.parser, "pages": len(doc.pages), "note": doc.note,
+                       "ocr": documents.OCR_ENGINE if doc.parser == "docling" else None})
         if doc.rows:
             claims, census = _rows_to_claims(doc)
             raw += claims
@@ -249,6 +258,7 @@ async def intake(ctx: StepContext) -> dict:
         "summary": f"{len(claims)} claims from {len(files)} file(s)"
                    + (f", {len(contradictions)} contradiction(s)" if contradictions else ""),
         "claims": len(claims), "files": parsed, "contradictions": contradictions, "missing": missing,
-        "dropped": dropped, "census": census_info, "llm": llm_meta, "security_notes": notes,
+        "dropped": dropped, "census": census_info, "llm": llm_meta,
+        "security_notes": list({(n.get("file"), n.get("quote")): n for n in notes}.values()),
         "pii_engine": pii.engine_name(),
     }

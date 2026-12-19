@@ -13,7 +13,7 @@ A broker submission (email `.eml`, PDF proposal form, spreadsheet of locations, 
 | Frontend | Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui components |
 | Middleware | FastAPI app: request validation, idempotency keys, job orchestration, Server-Sent Events stream |
 | Backend | Python 3.11+, pipeline steps as plain functions, SQLite (WAL mode) ledger, httpx with tenacity retries |
-| Documents | docling for PDF, EML and spreadsheets |
+| Documents | docling for PDF, EML and spreadsheets. OCR for scans: RapidOCR on onnxruntime with PP-OCRv6 small (CPU only, about 1 GB RAM, Apache-2.0); Tesseract CLI as fallback. No GPU needed on Azure |
 | Data | Crustdata API (primary); Crustdata web search, SearXNG, crawl4ai, GLEIF as fallbacks |
 | LLM | Any provider through the LiteLLM Python SDK (`litellm.completion` / `acompletion`) behind one adapter, `app/adapters/llm.py`. Bring your own key: the user picks a LiteLLM `provider/model` string and pastes their own key in the web Settings panel; optional server default `LLM_MODEL` / `LLM_API_KEY` for our demo. Used only for extraction, claim decomposition, search-query writing, support judgments and written reasons |
 | Signing | Ed25519 via the `cryptography` package; SHA-256 snapshot hashes |
@@ -44,7 +44,8 @@ assay/
 ```bash
 # backend
 cd api && python -m venv .venv && source .venv/bin/activate
-pip install "fastapi[standard]" httpx tenacity docling rapidfuzz cryptography pyyaml litellm crawl4ai
+pip install -r requirements.txt -r requirements-heavy.txt   # docling + onnxruntime (OCR)
+brew install tesseract   # optional OCR fallback (apt-get install tesseract-ocr on Linux)
 crawl4ai-setup
 fastapi dev app/main.py            # http://localhost:8000, docs at /docs
 pytest -q                          # unit tests
@@ -108,3 +109,11 @@ cd web && npm install && npm run dev   # http://localhost:3000
 3. Rerunning the same submission returns the same quote id (idempotent).
 4. The UI shows the source and fetch time for every fact it displays.
 5. Tests pass, NOTES.md and REUSED.md are updated, and the change is committed.
+
+### Second worker: Codex CLI
+
+- Codex runs through the `codex exec` CLI (the Codex MCP server does not connect here), model `gpt-6.2-sol`.
+- Each Codex task gets one issue, its own git worktree beside the repo (`git worktree add ../assay-<slug> -b feat/<n>-<slug> main`) and a brief listing the files it may touch and what done looks like.
+- Codex commits on its branch only: no push, no PR, no merge. Claude Code reviews the diff, runs the tests, pushes, opens the PR and squash-merges when CI is green.
+- Only self-contained tasks go to Codex (frontend, deploy files, an adapter, docs). The pipeline critical path stays with Claude Code. Two workers never edit the same files.
+

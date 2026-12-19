@@ -31,7 +31,10 @@ class Written(BaseModel):
 
 def keep_cited(text: str, valid_ids: set[str]) -> tuple[str, int]:
     """Drop every sentence that does not cite at least one known fact id like [f3]."""
-    sentences = re.split(r"(?<=[.!?\]])\s+(?=[A-Z])", text.strip())
+    # protect abbreviations common in Indian company names and amounts so "Pvt. Ltd." is not a sentence end
+    protected = re.sub(r"\b(Pvt|Ltd|Co|Inc|Corp|Rs|No|Mr|Ms|Dr|St|approx|vs)\.", lambda m: m.group(1) + "\x00",
+                       text.strip(), flags=re.I)
+    sentences = [x.replace("\x00", ".") for x in re.split(r"(?<=[.!?\]])\s+(?=[A-Z])", protected)]
     kept, dropped = [], 0
     for s in sentences:
         ids = set(re.findall(r"f\d+", " ".join(re.findall(r"\[[^\]]*\]", s))))
