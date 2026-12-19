@@ -104,6 +104,22 @@ export interface Fact extends FactReference {
   url: string | null;
   provenance: Provenance | null;
   observations: Observation[];
+  trace?: TraceStep[];
+  trace_stop?: TraceStop | null;
+}
+
+export type TraceStop = "settled" | "max_steps" | "budget" | "no_tools" | "error";
+
+export interface TraceStep {
+  step: number;
+  tool: string;
+  args: Record<string, unknown>;
+  summary: string;
+  credits: number | null;
+  url: string | null;
+  ok: boolean;
+  error: string | null;
+  at: string;
 }
 
 export interface Worksheet {

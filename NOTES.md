@@ -136,3 +136,4 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 - For #62, ran the official MCP client against Uvicorn on loopback with mocked providers. All three tools responded, a name-only run referred, and a repeated priced run reused its quote ID and verified its signed record and hash chain.
 - For #62, used the installed CPU PyTorch 2.8 build for the shared macOS test environment. Ruff and the offline suite passed, including the scanned sample replay.
 - For #62, the linked worktree rejected FETCH_HEAD writes. A writable clone isolated the NOTES.md conflict. The rebased remote branch preserved both sets of notes and the MCP code.
+| 16:15 | Search trace UI (#63) in the evidence inspector against the trace contract; demo mode carries a sample trace. Worked: tsc and lint clean. |
