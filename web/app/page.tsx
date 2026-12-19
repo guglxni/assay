@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, FileCheck2, FileText, ScanLine } from "lucide-react";
 import { factStates, StateChip } from "@/components/landing/fact-state";
+import { ClosingCta, DarkFooter, DarkHero, Features, Mcp, MotionRoot, Pipeline, Stack } from "@/components/landing/showcase";
 import { HeadcountDemo } from "@/components/landing/headcount-demo";
 import { Reveal } from "@/components/landing/reveal";
 import { applicant, cleanPremium, facts, fetchedAt, record } from "@/components/landing/sample";
@@ -268,39 +269,26 @@ function Output() {
 
 export default function HomePage() {
   return (
+    <MotionRoot>
     <div className={styles.landing}>
       <a className={styles.skip} href="#landing-content">Skip to content</a>
-      <header className={styles.header}>
-        <div className={styles.wrap}>
-          <Brand />
-          <nav aria-label="Landing">
-            <a href="#evidence">Evidence</a>
-            <a href="#headcount">Try the demo</a>
-            <Link href="/dashboard">Workspace <ArrowRight size={15} aria-hidden="true" /></Link>
-          </nav>
-        </div>
-      </header>
       <main id="landing-content" tabIndex={-1}>
-        <Opening />
+        <DarkHero />
+        <Pipeline />
         <Result />
         <Problem />
         <Edit />
+        <Features />
         <Precision />
         <Coverage />
         <EdgeCase />
         <Output />
+        <Mcp />
+        <Stack />
+        <ClosingCta />
       </main>
-      <footer className={styles.footer}>
-        <div className={styles.wrap}>
-          <Brand />
-          <div>
-            <p>Sources include <a href="https://www.crustdata.com/">Crustdata</a>, <a href="https://www.opensanctions.org/datasets/sanctions/">OpenSanctions bulk data (CC BY-NC)</a> and <a href="https://www.gleif.org/">GLEIF</a>.</p>
-            <p>Use any LiteLLM model. The demo defaults to Groq.</p>
-            <p>Synthetic submissions. Illustrative rates. Not an offer of insurance.</p>
-          </div>
-          <a className={styles.textAction} href="https://github.com/guglxni/assay">View repository <ArrowRight size={16} aria-hidden="true" /></a>
-        </div>
-      </footer>
+      <DarkFooter />
     </div>
+    </MotionRoot>
   );
 }

@@ -80,3 +80,7 @@ The ContextCon Build rules allow open source libraries if you disclose what you 
 | --- | --- | --- |
 | [motion](https://github.com/motiondivision/motion) | MIT | Pipeline progress and fact updates |
 | [@number-flow/react](https://github.com/barvian/number-flow) | MIT | Changes to the illustrative premium |
+| Magic UI (animated-beam, border-beam, marquee, number-ticker, blur-fade, shimmer-button, terminal, flickering-grid, animated-shiny-text, dot-pattern) | MIT | Landing page motion components, installed through the shadcn registry |
+| React Bits (SpotlightCard) | MIT + Commons Clause | Feature tiles on the landing page |
+| clsx | MIT | Class name joining for the cn helper |
+| tailwind-merge | MIT | Tailwind class merging for the cn helper |

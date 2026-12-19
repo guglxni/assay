@@ -50,14 +50,14 @@
   letter-spacing: -.02em;
 }
 
-.landing h2 {
+.landing section:not([data-showcase]) h2 {
   max-width: 19ch;
   font-size: clamp(2.35rem, 4.35vw, 4.25rem);
   line-height: .99;
   text-wrap: balance;
 }
 
-.landing h3 {
+.landing section:not([data-showcase]) h3 {
   font-size: clamp(1.35rem, 2.05vw, 1.9rem);
   line-height: 1.1;
 }
