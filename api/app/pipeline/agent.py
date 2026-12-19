@@ -293,10 +293,19 @@ async def _choose(run: ClaimRun, subject: Subject, cfg: LLMConfig, names: list[s
     try:
         if faults.active("llm_bad_key") or faults.active("llm_timeout"):
             raise PlannerError("Verification model unavailable.")
-        async with asyncio.timeout(25):
-            fn = llm.acompletion_override.get() or llm._acompletion
-            result = await fn(model=cfg.model, api_key=cfg.api_key, messages=messages,
-                              tools=agent_tools.schemas(names), timeout=20)
+        fn = llm.acompletion_override.get() or llm._acompletion
+        # Server default only: a rate-limited default model falls back through LLM_FALLBACK_MODEL.
+        models = [cfg.model] + ([m.strip() for m in settings.llm_fallback_model.split(",") if m.strip()]
+                                if cfg.source == "server" else [])
+        for i, model in enumerate(models):
+            try:
+                async with asyncio.timeout(25):
+                    result = await fn(model=model, api_key=cfg.api_key, messages=messages,
+                                      tools=agent_tools.schemas(names), timeout=20)
+                break
+            except llm.litellm.RateLimitError:
+                if i == len(models) - 1:
+                    raise
         calls = getattr(result.choices[0].message, "tool_calls", None)
         if calls is not None and not isinstance(calls, (list, tuple)):
             raise PlannerError("Unexpected tool call format.")
