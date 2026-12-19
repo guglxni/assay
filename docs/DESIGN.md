@@ -43,6 +43,10 @@ Table, Badge, Card, Tabs, Sheet (side panel for a source), Dialog (override with
 - Every rate shows the tag "Illustrative rate".
 - No em dashes anywhere in UI strings.
 
+## Settings panel
+
+A Sheet from the right, opened by a gear icon in the header. Two fields (model, key), a status line, and a "Forget key" text button. Microcopy: "Your key stays in this browser tab and is sent only with your requests. Assay never stores it." Errors say what to do: "The provider rejected this key. Check it in Settings."
+
 ## Accessibility
 
 Contrast at least 4.5:1 for text; focus rings on all interactive cells; tables keyboard-navigable; state conveyed by word and icon as well as color.

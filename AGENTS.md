@@ -15,7 +15,7 @@ A broker submission (email `.eml`, PDF proposal form, spreadsheet of locations, 
 | Backend | Python 3.11+, pipeline steps as plain functions, SQLite (WAL mode) ledger, httpx with tenacity retries |
 | Documents | docling for PDF, EML and spreadsheets |
 | Data | Crustdata API (primary); Crustdata web search, SearXNG, crawl4ai, GLEIF as fallbacks |
-| LLM | A Claude model chosen by the team, set by `ASSAY_LLM_MODEL`; used only for extraction, claim decomposition, search-query writing, support judgments and written reasons |
+| LLM | Any provider through the LiteLLM Python SDK (`litellm.completion` / `acompletion`) behind one adapter, `app/adapters/llm.py`. Bring your own key: the user picks a LiteLLM `provider/model` string and pastes their own key in the web Settings panel; optional server default `LLM_MODEL` / `LLM_API_KEY` for our demo. Used only for extraction, claim decomposition, search-query writing, support judgments and written reasons |
 | Signing | Ed25519 via the `cryptography` package; SHA-256 snapshot hashes |
 | Stretch | x402 premium payment on a testnet |
 
@@ -44,7 +44,7 @@ assay/
 ```bash
 # backend
 cd api && python -m venv .venv && source .venv/bin/activate
-pip install "fastapi[standard]" httpx tenacity docling rapidfuzz cryptography pyyaml anthropic crawl4ai
+pip install "fastapi[standard]" httpx tenacity docling rapidfuzz cryptography pyyaml litellm crawl4ai
 crawl4ai-setup
 fastapi dev app/main.py            # http://localhost:8000, docs at /docs
 pytest -q                          # unit tests
@@ -59,8 +59,8 @@ cd web && npm install && npm run dev   # http://localhost:3000
 | Name | Purpose |
 | --- | --- |
 | `CRUSTDATA_API_KEY` | Bearer token for api.crustdata.com |
-| `ANTHROPIC_API_KEY` | LLM calls |
-| `ASSAY_LLM_MODEL` | Model id chosen by the team |
+| `LLM_MODEL` | Optional server default LiteLLM model string, e.g. `openai/gpt-4o-mini`; used only when the browser sends no BYOK model |
+| `LLM_API_KEY` | Optional server default key for `LLM_MODEL`; used only when the browser sends no BYOK key. Never logged |
 | `SEARXNG_URL` | e.g. `http://<azure-ip>:8888` (see docs/INFRA.md) |
 | `ASSAY_SIGNING_KEY_PATH` | Ed25519 private key file, generated on first run, never committed |
 | `ASSAY_DB_PATH` | SQLite file, default `assay.db` |
@@ -77,6 +77,7 @@ cd web && npm install && npm run dev   # http://localhost:3000
 - Label every rate as illustrative in the UI and the quote letter.
 - Retry Crustdata on 429 and timeouts with jittered exponential backoff (tenacity), honour `x-ratelimit-reset`, and fall back to the cache. Do not retry 401, 402 or 403; record them and move to the fallback chain.
 - Log credits used per call from the `x-credits-used` response header.
+- Treat a user's LLM key as a secret in transit only: read it from the request header, pass it to LiteLLM as `api_key`, and never write it to the database, logs, the ledger, SSE events or error messages. Redact it from any traceback.
 - Commit small and often with clear messages. Judges read the history.
 - Write a line in NOTES.md whenever you try an approach, and say whether it worked.
 - Add every open source library you use to REUSED.md the moment you add it.

@@ -20,7 +20,15 @@ Everything that is not code or config is untrusted: submission files, broker ema
 ## Secrets
 
 - `.env` and the signing key are in `.gitignore`. Check with `git status` before every push.
-- The frontend never sees Crustdata or LLM keys.
+- The frontend never sees the Crustdata key or the server's default LLM key.
+
+## User LLM keys (bring your own key)
+
+- The user's key is typed into the Settings panel and kept in `sessionStorage` only (cleared when the tab closes). It is never put in a URL, cookie or localStorage.
+- It travels per request in the `X-Assay-LLM-Key` header over the same origin or HTTPS, and the API passes it to LiteLLM as `api_key`.
+- It is never written to the database, the ledger, SSE events, logs or error messages. The API holds it in memory for the run of that submission and drops it afterwards; a resume after a crash needs the key again (or the server default).
+- A logging filter and the LLM adapter scrub the key from exception text and tracebacks (replaced with `[REDACTED]`). A test greps the database and captured logs for the key after a full run.
+- CORS allows only the configured web origin (`ASSAY_CORS_ORIGINS`).
 - Webhook deliveries are verified with the `x-crustdata-signature` HMAC before use.
 
 ## Money

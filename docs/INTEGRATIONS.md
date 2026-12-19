@@ -62,7 +62,14 @@ Each fallback observation carries its own source weight (MATH.md section 3).
 
 ## LLM
 
-The Anthropic Python SDK (`pip install anthropic`), model from `ASSAY_LLM_MODEL`. Four uses only: claim extraction (structured output into a Pydantic schema), atomic claim decomposition, SAFE query writing and support judgment, and writing reasons, the quote letter and the broker question from fact ids. Temperature 0. Every output references fact ids; the issue step rejects any sentence without one.
+The LiteLLM Python SDK (`pip install litellm`, MIT), so any provider works. All calls go through `app/adapters/llm.py` using `litellm.acompletion(model=..., api_key=..., messages=..., temperature=0, timeout=30)`.
+
+- **Bring your own key.** The model is a LiteLLM `provider/model` string (for example `openai/gpt-4o-mini`, `anthropic/claude-...`, `gemini/gemini-...`, `groq/...`). The user sets it and their key in the web Settings panel; the browser sends them per request in `X-Assay-LLM-Model` and `X-Assay-LLM-Key`. The key is passed to LiteLLM as `api_key` and nowhere else.
+- **Server default.** `LLM_MODEL` and `LLM_API_KEY` in `.env` are used only when no user key is sent (our demo).
+- **Structured output.** `litellm.supports_response_schema(model=...)` decides: if true, `response_format={"type": "json_schema", "json_schema": {"name": ..., "schema": ..., "strict": true}}`; otherwise `response_format={"type": "json_object"}` with the schema in the prompt, Pydantic validation, and one repair retry.
+- **Errors.** `litellm.AuthenticationError` is not retried and surfaces as "LLM key rejected by provider"; `Timeout`, `RateLimitError` and `APIConnectionError` retry with jittered backoff. Faults `llm_bad_key` and `llm_timeout` inject these for the chaos suite.
+
+Four uses only: claim extraction (structured output into a Pydantic schema), atomic claim decomposition, SAFE query writing and support judgment, and writing reasons, the quote letter and the broker question from fact ids. Temperature 0. Every output references fact ids; the issue step rejects any sentence without one.
 
 ## Stretch: x402 testnet premium
 

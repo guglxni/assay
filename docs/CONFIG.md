@@ -1,5 +1,16 @@
 # CONFIG: guidelines.yaml and rates.yaml templates
 
+## LLM configuration (not in YAML)
+
+The LLM is chosen per request, not in config files: the browser Settings panel sends a LiteLLM `provider/model` string and the user's own key (BYOK). The only server-side LLM settings are the optional demo defaults in `.env`:
+
+| Variable | Meaning |
+| --- | --- |
+| `LLM_MODEL` | Default LiteLLM model string, used only when the request carries no `X-Assay-LLM-Model` |
+| `LLM_API_KEY` | Default key for `LLM_MODEL`, used only when the request carries no `X-Assay-LLM-Key` |
+
+Prompt versions are constants in `app/prompts.py` and are recorded with every LLM judgment.
+
 Write these two files in `api/` today. Values are ILLUSTRATIVE design choices for the demo, not market rates.
 
 ```yaml
