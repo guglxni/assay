@@ -91,6 +91,15 @@ cd web && npm install && npm run dev   # http://localhost:3000
 - Do not use em dashes in code comments, UI text or docs.
 - Do not add a dependency that needs an account signup unless the plan says so.
 
+## Workflow
+
+- Work issue-first: every change belongs to a GitHub issue (docs/GITHUB.md). Comment when you start and finish, and move the board card.
+- One short-lived branch per issue: `feat/<issue-number>-<slug>`. Conventional commits that reference the issue.
+- Open a PR with `Closes #N`, squash-merge only when CI is green (`.github/workflows/ci.yml`: ruff, pytest, chaos suite, web lint/typecheck/build, gitleaks).
+- Keep CI green on `main`. If CI breaks, fixing it is the next task.
+- Never commit secrets: `.env`, API keys, the signing key and `*.db` stay out of git. Users' LLM keys live only in their browser.
+- Update NOTES.md and REUSED.md in the same PR as the change.
+
 ## Definition of done for any task
 
 1. It works on all three samples in `samples/` and on one company name typed live.
