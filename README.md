@@ -6,7 +6,7 @@ Assay underwrites group health cover for small and mid-size companies. It takes 
 
 **Every submission is synthetic. Every rate is ILLUSTRATIVE.**
 
-Live demo: TBD
+Live demo: https://assay-web.delightfulmeadow-f5d3a6d4.centralindia.azurecontainerapps.io (API: https://assay-api.delightfulmeadow-f5d3a6d4.centralindia.azurecontainerapps.io/docs). Hosted on Azure Container Apps, Central India.
 
 Demo video: TBD
 
