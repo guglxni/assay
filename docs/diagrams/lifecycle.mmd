@@ -1,0 +1,29 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Helvetica, Arial, sans-serif","fontSize":"16px","primaryColor":"#E3EFEB","primaryTextColor":"#122e28","primaryBorderColor":"#0E5A4A","lineColor":"#427369","clusterBkg":"#f7f7f2","clusterBorder":"#c3d7cd","actorBkg":"#E3EFEB","actorBorder":"#0E5A4A","signalColor":"#0E5A4A","edgeLabelBackground":"#ffffff"},"flowchart":{"curve":"basis","nodeSpacing":24,"rankSpacing":40}}}%%
+sequenceDiagram
+  autonumber
+  participant W as Browser
+  participant A as FastAPI
+  participant P as Worker
+  participant L as SQLite
+  participant C as Providers
+  W->>A: Submit files or text
+  A->>L: Find or create by key
+  alt Known submission
+    A-->>W: 200 · existing ID
+  else New submission
+    A->>P: Enqueue ID
+    A-->>W: 202 · new ID
+    W->>A: Subscribe to events
+    loop Each unfinished step
+      P->>L: Load inputs and mark running
+      opt External work required
+        P->>C: Call adapter
+        C-->>P: Result or failure
+      end
+      P->>L: Commit writes and completion
+      A->>L: Read events after cursor
+      A-->>W: Stream progress
+    end
+  end
+  W->>A: Read current view
+  A-->>W: Facts, decision and artifacts

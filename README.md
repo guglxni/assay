@@ -1,45 +1,87 @@
-# Assay
+<p align="center">
+  <img src="docs/assets/wordmark.svg" width="210" alt="Assay">
+</p>
 
-**ContextCon Build · Underwriting + Messy data · Bengaluru, 19 December 2026**
+<h1 align="center">Underwriting with the evidence attached</h1>
 
-Assay underwrites group health cover for small and mid-size companies. It takes a broker email, PDF proposal, spreadsheet or pasted text. It extracts claims with their sources, resolves the applicant to a company and checks the claims against Crustdata and public fallbacks. It returns a claim-by-claim evidence board, an illustrative premium worksheet when it can price the submission, and a quote, referral or decline letter with a signed decision record. For a referral, it drafts one question for the broker when an answer can change the result.
+<p align="center">
+  <a href="https://github.com/guglxni/assay/actions/workflows/ci.yml"><img alt="CI on main" src="https://github.com/guglxni/assay/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/guglxni/assay/actions/workflows/deploy.yml"><img alt="Azure deployment" src="https://github.com/guglxni/assay/actions/workflows/deploy.yml/badge.svg?branch=main"></a>
+  <a href="#quick-start"><img alt="Python 3.11 or newer" src="https://img.shields.io/badge/Python-3.11%2B-0E5A4A"></a>
+  <a href="#connect-an-mcp-client"><img alt="MCP over Streamable HTTP" src="https://img.shields.io/badge/MCP-Streamable_HTTP-0E5A4A"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/License-MIT-0E5A4A"></a>
+</p>
 
-**Every submission is synthetic. Every rate is ILLUSTRATIVE.**
+<p align="center">
+  <a href="https://assay-web.delightfulmeadow-f5d3a6d4.centralindia.azurecontainerapps.io"><strong>Open the demo</strong></a> ·
+  <a href="https://assay-api.delightfulmeadow-f5d3a6d4.centralindia.azurecontainerapps.io/docs">API explorer</a> ·
+  <a href="docs/ARCHITECTURE.md">Architecture</a> ·
+  <a href="docs/DEMO.md">Demo guide</a> ·
+  <a href="#quick-start">Run locally</a>
+</p>
 
-Live demo: https://assay-web.delightfulmeadow-f5d3a6d4.centralindia.azurecontainerapps.io (API: https://assay-api.delightfulmeadow-f5d3a6d4.centralindia.azurecontainerapps.io/docs). Hosted on Azure Container Apps, Central India.
+[![Assay landing page showing a sample employer, verified claims and an illustrative premium](docs/assets/banner.png)](https://assay-web.delightfulmeadow-f5d3a6d4.centralindia.azurecontainerapps.io)
 
-Demo video: TBD
+**A broker asks for cover for 120 people. The attached proposal says 210.** Which figure should an underwriter use, and who can explain the choice six months later?
 
-## Architecture
+Assay reads a broker submission, identifies the company and checks individual claims against outside evidence. An underwriter can follow a number from its original document to a source observation, an illustrative pricing calculation and the rule behind a quote, referral or decline. Each revision has a signed decision record.
 
-```mermaid
-flowchart LR
-  Broker["Broker files or pasted text"] --> Web["Next.js web app"]
-  Web -->|"Submit with optional BYOK headers"| API["FastAPI validation and idempotency"]
-  API --> Intake
+Built for **ContextCon Build · Bengaluru · 19 December 2026** in the Underwriting and Messy Data tracks. The working application covers group health for small and mid-size employers.
 
-  subgraph Pipeline["Underwriting pipeline"]
-    Intake["Intake: extract claims"] --> Resolve["Resolve: find one company"]
-    Resolve --> Verify["Verify: collect observations"]
-    Verify --> Compare["Compare: assign five fact states"]
-    Compare --> Price["Price: build illustrative worksheet"]
-    Price --> Decide["Decide: quote, refer or decline"]
-    Decide --> Issue["Issue: letter, signed record and broker draft"]
-  end
+> [!IMPORTANT]
+> Use synthetic submissions only. All rates and premiums are illustrative. The demo drafts broker messages and does not send them. Live runs can consume Crustdata credits and model tokens.
 
-  Resolve -.->|"Identify"| Crustdata["Crustdata API"]
-  Verify -.->|"Primary evidence"| Crustdata
-  Crustdata -.->|"Gaps or errors"| Fallbacks["In order: Crustdata Web Search, SearXNG, company site, GLEIF"]
-  API -->|"Use BYOK or server default"| LLM["LiteLLM adapter"]
-  LLM <-->|"Extraction, evidence judgments and writing"| Pipeline
-  Pipeline <-->|"Persist each step and resume"| Ledger[("SQLite ledger with per-submission hash chain")]
-  Ledger --> SSE["FastAPI Server-Sent Events"]
-  SSE -->|"Stream progress to browser"| Web
-```
+## Try the contradictory submission
 
-The evidence board shows the claimed and observed values, the source and fetch time, and the rule that assigned each state. The pipeline computes states, prices and decisions in code. See the [architecture notes](docs/ARCHITECTURE.md).
+1. Open **New submission** and select the conflicting headcounts sample, or upload the [email](samples/contradictory/email.eml), [proposal](samples/contradictory/proposal.pdf) and [locations sheet](samples/contradictory/locations.csv) together.
+2. Open **Evidence** and compare the two headcounts. The email names Pune, Mumbai and Nagpur. The spreadsheet adds Nashik. A disagreement *inside* the submission matters even if an external source supports one version.
+3. Open **Pricing**. The illustrative worksheet uses the higher submitted headcount, 210, in this case. Open **Decision** to see why `R-CONTRA-01` still requires human review. A referral can have a worksheet without an issued premium.
+4. Open **Broker** to review the question about 120 versus 210. Recording an answer creates a new revision. It becomes a claim to check, so a referral can stand even after the broker replies.
+5. Open **Record** to inspect the signature and download the audit chain. Compare the revisions to see which evidence changed the decision.
 
-## Fact states and decisions
+The screenshots below show a **separate Pune sample run**. Its numbers illustrate how the workspace presents a case. Results depend on the sources available at the time.
+
+![Assay workspace with the seven completed steps, a referral and an illustrative worksheet amount](docs/assets/run.png)
+
+<details>
+<summary>Explore the queue, submission form and frontend overview</summary>
+
+![Submission queue with status, score and system health](docs/assets/dashboard.png)
+
+![New submission with upload, pasted text, company and sample options](docs/assets/new.png)
+
+![Landing page overview of the input files, evidence providers and outputs](docs/assets/pipeline.png)
+
+![Workspace capabilities including fact verification, screening, records and MCP](docs/assets/features.png)
+
+</details>
+
+## How Assay works
+
+Two clients share one pipeline. An underwriter can submit files in the browser. An agent can send company claims over [MCP](#connect-an-mcp-client). Both get a submission ID that identifies the evidence, decision and audit history.
+
+![System architecture connecting the web and MCP clients to the worker, SQLite, evidence sources, model and signing key](docs/diagrams/system.png)
+
+| Stage | What the underwriter can inspect |
+| --- | --- |
+| Intake and resolve | Original claim, document location, contradictions and the matched company or unresolved result |
+| Verify and compare | Search attempts, evidence, fetch times, confidence and the rule behind each fact state |
+| Price and decide | Illustrative base rate, exposure, adjustments, score and every guideline that fired |
+| Issue | Letter, broker draft when applicable, decision record and audit export |
+
+A tool-capable model can select the next lookup for an unsettled claim. Code validates each request and enforces a step and credit budget. Python computes the fact states, illustrative premium and final decision. See the [verification loop](docs/ARCHITECTURE.md#verification), [request lifecycle](docs/ARCHITECTURE.md#request-lifecycle) and [deployment diagram](docs/ARCHITECTURE.md#deployment).
+
+### Where else could this work?
+
+The reusable part is the sequence from claim to evidence to rule to review. A lender could compare reported operating sites with site records. A procurement team could check a certificate against an issuer registry. Each application would need its own data access, matching rules and decision policy. The [current guidelines](api/guidelines.yaml) and [illustrative rates](api/rates.yaml) are specific to group health.
+
+## Reading the evidence board
+
+![Evidence board showing submitted and observed headcount, source timestamps and the selected fact’s search trace](docs/assets/evidence.png)
+
+In the recorded run, Crustdata reported 141 employees. The distance from the claim of 120 is `21 / 141 ≈ 14.9%`, inside the 20% headcount tolerance. The claim of 210 would be `69 / 141 ≈ 48.9%` away. The same observation can support one claim and contradict another.
+
+### Fact states and decisions
 
 | Fact state | Meaning |
 | --- | --- |
@@ -49,17 +91,24 @@ The evidence board shows the claimed and observed values, the source and fetch t
 | Stale | All usable observations are older than the freshness window, 90 days by default. |
 | Conflicting | Two strong observations disagree with each other beyond tolerance. |
 
-The verification score is the share of claims verified, weighted by how much each claim matters for underwriting.
+The verification score is the share of checkable claims verified, weighted by how much each claim matters for underwriting.
 
 | Decision | Rule |
 | --- | --- |
 | Decline | An exclusion applies, or Assay cannot resolve the company and the weighted verification score is below 50%. |
-| Refer | With no decline rule, refer if the company is unresolved, the weighted score is below 80%, a material fact differs or conflicts, the submission contradicts itself on a material fact, headcount is missing, or the policy would cover more than 1,000 lives. |
+| Refer | With no decline rule, refer if the company is unresolved, the weighted score is below 80%, a material fact differs or conflicts, documents disagree on a material fact, headcount is missing, exposure exceeds 1,000 lives, or screening flags a possible sanctions match. |
 | Quote | No decline or referral rule fires. |
 
 For a referral, Assay uses the estimated effect on the premium to pick a question when the evidence allows it. See the [state, pricing and decision math](docs/MATH.md) and the [implemented guidelines](api/guidelines.yaml).
 
-## Live Crustdata results
+<details>
+<summary>See how Assay chooses between decline, refer and quote</summary>
+
+<img src="docs/diagrams/decision.png" width="550" alt="Decline rules take precedence over referral rules. Otherwise Assay quotes.">
+
+</details>
+
+## Recorded Crustdata results
 
 The five synthetic samples were run against the real Crustdata API with Groq and fallbacks. The Pune samples use Dexters Logistics Pvt. Ltd. (`dexters.co.in`, Crustdata ID `1135896`). Crustdata reported 141 employees and listed Pune as the headquarters. The clean submission's claimed 120 employees were within the 20% tolerance. Its Mumbai and Nagpur offices remained unverifiable. See the [sample data](samples/company.json) and the [build log](NOTES.md).
 
@@ -100,10 +149,17 @@ The ledger saves each completed step. A worker restart resumes from the first un
 | `crash_resume` | Resume at verification, reuse cached lookups and issue once. |
 | `duplicate_submit` | Return the existing submission ID and keep one quote and one record. |
 | `bad_llm_key` | Show a redacted error, skip retry and resume after the key is replaced. |
+| `agent_tool_timeout` | Preserve the failed tool attempt and finish with available evidence. |
+| `agent_budget_exhausted` | Stop before sending a request that exceeds the remaining allowance. |
+| `agent_bad_tool` | Reject an unknown tool before dispatch. |
+
+See [recovery and idempotency](docs/ARCHITECTURE.md#recovery-and-idempotency) for the difference between a restart, a retry and a revision.
 
 ## Quick start
 
-From the repo root, set the Crustdata key. Skip the two server LLM prompts if you plan to use the Groq preset or bring your own key in the browser. The optional second command sets Groq as the server default.
+Use Python 3.11+, Node.js 22 and npm. The commands below assume a Unix shell. For a no-credit check, install the backend dependencies and run the [offline tests](#offline-tests).
+
+From the repo root, set the Crustdata key. Skip the server LLM prompts if you plan to use the Groq preset or bring your own key in the browser. The optional second command sets Groq as the server default.
 
 ```bash
 ./scripts/set-keys.sh
@@ -135,6 +191,30 @@ To run a sample directly, set the server model and key, then run from the repo r
 api/.venv/bin/python scripts/run_sample.py samples/pune-clean
 ```
 
+### Submit through REST
+
+With the API running and a server model configured, run this from the repository root. The first request returns HTTP 202. Repeating the same inputs returns HTTP 200 with the existing ID.
+
+```bash
+api=http://localhost:8000
+curl -sS "$api/api/submissions" \
+  -F "files=@samples/contradictory/email.eml" \
+  -F "files=@samples/contradictory/proposal.pdf" \
+  -F "files=@samples/contradictory/locations.csv"
+```
+
+Use the returned `submission_id` as `sid`. Stop the event stream with Ctrl+C before reading the current view and exporting the audit.
+
+```bash
+sid=REPLACE_WITH_SUBMISSION_ID
+curl -N "$api/api/submissions/$sid/events"
+```
+
+```bash
+curl -sS "$api/api/submissions/$sid"
+curl -sS "$api/api/audit/$sid/export"
+```
+
 ### Environment variables
 
 Set backend variables in the shell or in the git-ignored root `.env`. Set frontend variables in the shell or `web/.env.local`. See [`.env.example`](.env.example).
@@ -142,8 +222,13 @@ Set backend variables in the shell or in the git-ignored root `.env`. Set fronte
 | Variable | Purpose |
 | --- | --- |
 | `CRUSTDATA_API_KEY` | Server key for live company data and Crustdata Web Search. |
-| `LLM_MODEL` | Optional server model in LiteLLM format. The demo preset is `groq/openai/gpt-oss-120b`. |
+| `LLM_MODEL` | Optional server model in LiteLLM format. The setup script’s Groq preset is `groq/openai/gpt-oss-120b`. |
 | `LLM_API_KEY` | Optional server key for `LLM_MODEL`. |
+| `LLM_FALLBACK_MODEL` | Comma-separated fallback models for a rate-limited server default, using the same key. |
+| `ASSAY_AGENT_MAX_STEPS` | Tool steps per claim, six by default. |
+| `ASSAY_AGENT_CREDIT_BUDGET` | Local allowance per claim, 16 credits by default. |
+| `ASSAY_MCP_ALLOWED_HOSTS` | Hostnames accepted by the MCP endpoint. |
+| `ASSAY_SANCTIONS_CACHE_DIR` | Directory for cached screening data. |
 | `SEARXNG_URL` | Optional base URL for the SearXNG search fallback. |
 | `ASSAY_DB_PATH` | SQLite file. Defaults to `api/assay.db` for the API. |
 | `ASSAY_SIGNING_KEY_PATH` | Ed25519 private key file. Defaults to `~/.assay/ed25519.key` and is generated on first use. |
@@ -181,14 +266,34 @@ claude mcp add-json assay '{"type":"http","url":"https://<api>/mcp","headers":{"
 
 The verification tool waits up to 45 seconds for the worker. If the run is still active, repeat the same inputs to retrieve its results. Identical submissions reuse the existing submission and quote IDs. Failed runs show a reason and can be resumed through the API or web app.
 
+<details>
+<summary>See the agent setup page and an example MCP exchange</summary>
+
+![Agent connection instructions in the Assay frontend](docs/assets/agents.png)
+
+![An MCP client submits claims, retrieves a referral with a null issued premium and exports the signed record](docs/diagrams/mcp.png)
+
+</details>
+
+## Offline tests
+
+From `api/` with the virtual environment active, run the full suite or just the failure scenarios.
+
+```bash
+ASSAY_OFFLINE=1 python -m pytest -q
+ASSAY_OFFLINE=1 python -m pytest -q tests/chaos
+```
+
+The [sample replay tests](api/tests/test_samples_replay.py) use fixtures. Their outcomes can differ from the recorded live runs. See the [CI workflow](.github/workflows/ci.yml) for lint, type checks, build and secret scanning.
+
 ## Models and tools
 
 | Tool | Role |
 | --- | --- |
 | Crustdata | Identify the company, enrich it with structured evidence and fill gaps with web search. |
-| Groq GPT-OSS 120B | Demo server default through LiteLLM, using `groq/openai/gpt-oss-120b`. |
+| Groq GPT-OSS 120B | Optional server preset through LiteLLM, using `groq/openai/gpt-oss-120b`. |
 | LiteLLM | Accepts any LiteLLM model for extraction, evidence judgments and written reasons. |
 | docling and RapidOCR | Parse documents and read scanned PDFs with PP-OCRv6 small on CPU via ONNX Runtime. |
 | Microsoft Presidio | Redacts PII during intake. |
 
-Only the planning documents in `docs/` were written before 11:00 AM. See [REUSED.md](REUSED.md) for library and data credits and [NOTES.md](NOTES.md) for the build log. Assay is [MIT licensed](LICENSE).
+The original planning documents predate the build window. The implementation and these updated guides came later. See [REUSED.md](REUSED.md) for library and data credits and [NOTES.md](NOTES.md) for the build log. Assay is [MIT licensed](LICENSE).

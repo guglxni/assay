@@ -1,0 +1,11 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Helvetica, Arial, sans-serif","fontSize":"16px","primaryColor":"#E3EFEB","primaryTextColor":"#122e28","primaryBorderColor":"#0E5A4A","lineColor":"#427369","clusterBkg":"#f7f7f2","clusterBorder":"#c3d7cd","actorBkg":"#E3EFEB","actorBorder":"#0E5A4A","signalColor":"#0E5A4A","edgeLabelBackground":"#ffffff"},"flowchart":{"curve":"basis","nodeSpacing":24,"rankSpacing":40}}}%%
+flowchart TB
+  classDef q fill:#E3EFEB,stroke:#0E5A4A,color:#121417
+  classDef dec fill:#FDECEC,stroke:#C25450,color:#121417
+  classDef ref fill:#FFF7E0,stroke:#E0C068,color:#121417
+  classDef quote fill:#0E5A4A,stroke:#0E5A4A,color:#FFFFFF
+  F(["Facts with states, score S_m, worksheet"]) --> X{"Exclusion applies, or<br/>company unresolved and S_m < 0.5?"}:::q
+  X -- "yes" --> D(["Decline"]):::dec
+  X -- "no" --> R{"Any referral rule?<br/>unresolved, S_m < 0.8, material fact differs<br/>or conflicts, material contradiction, no headcount,<br/>over 1,000 lives, sanctions hit"}:::q
+  R -- "yes" --> RF(["Refer for review<br/>Draft a question if useful"]):::ref
+  R -- "no" --> Q(["Quote at the illustrative premium"]):::quote
