@@ -111,7 +111,7 @@ export default function NewPage() {
       <section id="samples" aria-labelledby="sample-heading" tabIndex={-1} className="surface scroll-mt-5">
         <header className="border-b p-4 sm:px-6">
           <h2 id="sample-heading" className="text-xl">Try a sample</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Sample submissions are synthetic. Some use real company data for verification.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Ready-made broker submissions about real companies. Every claim is checked live against Crustdata and open sources.</p>
         </header>
         <ul className="divide-y">
           {samples.map((sample) => {

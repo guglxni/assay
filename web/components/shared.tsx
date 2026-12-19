@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api";
 
 export function DemoBadge() {
-  return <span className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2 py-1 text-xs font-medium text-primary"><FlaskConical className="size-3.5" aria-hidden="true" />Demo data</span>;
+  return null; // live only: there is no demo data to label
 }
 
 export function IllustrativeRate() {

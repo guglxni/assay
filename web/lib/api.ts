@@ -2,7 +2,7 @@ import { copyText } from "@/lib/format";
 import { keyStorage, modelStorage, readSession } from "@/lib/session";
 
 const apiBase = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
-export const forcedDemo = process.env.NEXT_PUBLIC_MOCK === "1";
+export const forcedDemo = false; // live only: the app never substitutes mock data
 
 export class ApiUnavailable extends Error {}
 export class ApiError extends Error {
@@ -33,8 +33,6 @@ async function responseError(response: Response, key: string) {
 }
 
 export async function apiFetch(path: string, init: RequestInit = {}) {
-  if (forcedDemo) throw new ApiUnavailable("Demo mode is enabled.");
-
   const headers = new Headers(init.headers);
   const model = readSession(modelStorage).trim();
   const key = readSession(keyStorage).trim();
@@ -73,11 +71,9 @@ export function postJson<T>(path: string, body: object): Promise<T> {
 
 export interface DataResult<T> { data: T; demo: boolean }
 
-export async function withDemo<T>(live: () => Promise<T>, demo: () => T | Promise<T>): Promise<DataResult<T>> {
-  try {
-    return { data: await live(), demo: false };
-  } catch (error) {
-    if (!(error instanceof ApiUnavailable)) throw error;
-    return { data: await demo(), demo: true };
-  }
+// Live only. The second argument is kept for call-site compatibility and is never used:
+// when the API is unreachable the caller shows the real error instead of substitute data.
+export async function withDemo<T>(live: () => Promise<T>, _unused?: unknown): Promise<DataResult<T>> {
+  void _unused;
+  return { data: await live(), demo: false };
 }
