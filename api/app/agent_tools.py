@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import ipaddress
+import json
 import re
 import socket
 from dataclasses import dataclass, field
@@ -13,8 +14,8 @@ from urllib.parse import urlsplit, urlunsplit
 import httpx
 from pydantic import BaseModel, ConfigDict
 
-from . import faults, rules
-from .adapters import crustdata
+from . import faults, prompts, rules
+from .adapters import crustdata, llm
 from .config import settings
 from .math import match
 from .orchestrator import StepContext
@@ -135,7 +136,10 @@ def structured(subject: Subject, data: dict, response: crustdata.CrustResult, pa
 def _safe_url(value: str | None) -> str | None:
     if not isinstance(value, str) or len(value) > 1000:
         return None
-    p = urlsplit(value)
+    try:
+        p = urlsplit(value)
+    except ValueError:
+        return None
     if p.scheme in {"https", "http"} and p.hostname and not p.username and not p.password and "\\" not in value:
         return urlunsplit((p.scheme, p.netloc, p.path, "", ""))
     return None
@@ -181,9 +185,16 @@ async def _web_observation(ctx: StepContext, subject: Subject, text: str, url: s
     if not official and (not name or not re.search(rf"(?<!\w){re.escape(name)}(?!\w)", match.clean_name(text))):
         return []
     safe_text = redact(text)[:6000]
-    judgment = await fallback._judge(ctx, subject.field, redact(subject.claimed), redact(subject.name), safe_text)
-    value = _quoted_value(subject, judgment) if judgment else None
-    if not value or not judgment:
+    query = {"company": redact(subject.name), "claim": {"field": subject.field, "value": redact(subject.claimed)}}
+    judgment, _ = await llm.complete_json(
+        purpose="safe_judge", prompt_version=prompts.SAFE_VERSION, system=prompts.SAFE_JUDGE_SYSTEM,
+        user=json.dumps(query) + "\n<<<PAGE\n" + safe_text + "\nPAGE>>>", schema=fallback.Judgment,
+        submission_id=ctx.submission_id,
+    )
+    if judgment.verdict == "irrelevant" or not judgment.quote or fallback._norm(judgment.quote) not in fallback._norm(safe_text):
+        return []
+    value = _quoted_value(subject, judgment)
+    if not value:
         return []
     obs = fallback._obs(source, endpoint, value, safe_text, "company_site" if official else "web_safe",
                         judgment.quote, url, "page text" if official else "results", at)
@@ -241,9 +252,13 @@ async def _crust_search(ctx: StepContext, subject: Subject, args: SearchArgs) ->
     if isinstance(response.data, dict) and response.data.get("success") is False:
         return ToolResult(credits=response.credits, error="Crustdata web search returned a failure.",
                           from_cache=response.from_cache and not response.served_stale)
-    observations = await _search_observations(ctx, subject, _results(response.data), "crustdata_web",
-                                              response.endpoint, response.snapshot_hash, response.fetched_at)
-    return ToolResult(observations, response.credits, from_cache=response.from_cache and not response.served_stale)
+    output = ToolResult(credits=response.credits, from_cache=response.from_cache and not response.served_stale)
+    try:
+        output.observations = await _search_observations(ctx, subject, _results(response.data), "crustdata_web",
+                                                        response.endpoint, response.snapshot_hash, response.fetched_at)
+    except llm.LLMError:
+        output.error = "The evidence judgment model was unavailable."
+    return output
 
 
 async def _searxng(ctx: StepContext, subject: Subject, args: SearchArgs) -> ToolResult:
@@ -263,7 +278,7 @@ async def _searxng(ctx: StepContext, subject: Subject, args: SearchArgs) -> Tool
 async def _public_ip(host: str) -> str:
     records = await asyncio.get_running_loop().getaddrinfo(host, 443, type=socket.SOCK_STREAM)
     addresses = [ipaddress.ip_address(record[4][0]) for record in records]
-    if not addresses or any(not ip.is_global or ip.is_multicast for ip in addresses):
+    if not addresses or any(not ip.is_global or ip.is_multicast or getattr(ip, "is_site_local", False) for ip in addresses):
         raise ValueError("Company domain must resolve to public addresses")
     return str(addresses[0])
 
@@ -309,9 +324,13 @@ async def _page(ctx: StepContext, subject: Subject, args: PageArgs, *, via_crust
         raw = await _crawl(host, args.path, ip)
         endpoint, snapshot, at, credits = url, sha256_hex(raw), now_iso(), None
     text = _html_text(raw[:128_000])
-    observations = await _web_observation(ctx, subject, text, url, "company_site", endpoint, snapshot, at,
-                                          official=True)
-    return ToolResult(observations, credits, url, from_cache=from_cache)
+    output = ToolResult(credits=credits, url=url, from_cache=from_cache)
+    try:
+        output.observations = await _web_observation(ctx, subject, text, url, "company_site", endpoint, snapshot, at,
+                                                    official=True)
+    except llm.LLMError:
+        output.error = "The evidence judgment model was unavailable."
+    return output
 
 
 async def execute(ctx: StepContext, subject: Subject, name: str, args: EmptyArgs) -> ToolResult:

@@ -189,6 +189,34 @@ async def test_job_search_uses_structured_evidence_and_existing_math():
         assert _fact(view, "office", "Nagpur")["state"] == "unverifiable"
 
 
+async def test_web_judgment_provider_failure_keeps_reported_search_credits(monkeypatch):
+    base_transport = fixture_transport()
+
+    def transport(endpoint, body):
+        if endpoint != "/web/search/live":
+            return base_transport(endpoint, body)
+        return 200, json.dumps({"success": True, "results": [{
+            "url": "https://example.com/news", "snippet": "Acme Freight opened a Nagpur office.",
+        }]}), httpx.Headers({"x-credits-used": "1"})
+
+    original_complete = llm.complete_json
+
+    async def complete(**kwargs):
+        if kwargs["purpose"] == "safe_judge":
+            raise llm.LLMError(f"Provider refused {FAKE_KEY}")
+        return await original_complete(**kwargs)
+
+    monkeypatch.setattr(llm, "complete_json", complete)
+    with sandbox(transport, agentic=True) as sb:
+        sid = await sb.submit_and_run(pune_files())
+        office = _fact(sb.view(sid), "office", "Nagpur")
+        assert office["state"] == "unverifiable" and office["trace_stop"] == "error"
+        step = office["trace"][-1]
+        assert step["tool"] == "crustdata_web_search" and not step["ok"]
+        assert step["credits"] == 1.0 and "judgment model" in step["error"]
+        assert FAKE_KEY not in "\n".join(ledger.db().iterdump())
+
+
 @pytest.mark.parametrize("offline, supported", [(True, True), (False, False)])
 async def test_offline_and_unsupported_model_use_fixed_lookup(monkeypatch, offline, supported):
     monkeypatch.setattr(settings, "offline", offline)
@@ -209,14 +237,15 @@ async def test_offline_and_unsupported_model_use_fixed_lookup(monkeypatch, offli
         assert headcount["trace"] == [] and headcount["trace_stop"] == "no_tools"
 
 
-async def test_safe_judgment_cannot_supply_a_value_absent_from_its_quote(monkeypatch):
-    async def judge(*args):
-        return fallback.Judgment(verdict="refutes", quote="Acme Freight employs 120 workers.", value="900")
+@pytest.mark.parametrize("quote, value", [("Acme Freight employs 120 workers.", "900"), ("Acme Freight employs 900.", "900")])
+async def test_safe_judgment_needs_a_quote_and_value_present_in_the_source(monkeypatch, quote, value):
+    async def judge(**kwargs):
+        return fallback.Judgment(verdict="refutes", quote=quote, value=value), None
 
-    monkeypatch.setattr(fallback, "_judge", judge)
+    monkeypatch.setattr(llm, "complete_json", judge)
     subject = agent_tools.Subject("headcount", "120", [], "Acme Freight", "acmefreight.in", 1)
     output = await agent_tools._web_observation(
-        SimpleNamespace(), subject, "Acme Freight employs 120 workers.", "https://acmefreight.in/about",
+        SimpleNamespace(submission_id="test"), subject, "Acme Freight employs 120 workers.", "https://acmefreight.in/about",
         "company_site", "/about", "snapshot", now_iso(), official=True,
     )
     assert output == []

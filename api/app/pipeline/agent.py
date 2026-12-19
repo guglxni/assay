@@ -242,7 +242,7 @@ async def _enrich(ctx: StepContext, subject: Subject, cfg: LLMConfig | None) -> 
     except crustdata.CrustdataError as error:
         snapshot = {"error": _source_error(error)}
         result = ToolResult(error=snapshot["error"])
-    # Redact all strings through JSON decoding to also catch secrets with escape characters.
+    # Redact source strings before serialization, including secrets with escape characters.
     def clean(value: object) -> object:
         if isinstance(value, dict):
             return {_clean(k, cfg): clean(v) for k, v in value.items()}
@@ -267,6 +267,8 @@ def _source_error(error: Exception) -> str:
         return "Crustdata is unavailable."
     if isinstance(error, httpx.HTTPStatusError):
         return f"Source request failed (HTTP {error.response.status_code})."
+    if isinstance(error, llm.LLMError):
+        return "The evidence judgment model was unavailable."
     return "Verification tool could not read the source."
 
 
@@ -387,6 +389,4 @@ async def _search(run: ClaimRun, subject: Subject, cfg: LLMConfig | None, names:
         _intent(run, name, args_dict, reserve)
         result = await _invoke(run, subject, name, args, cfg)
         _record(run, name, args_dict, result, cfg, reserve=reserve)
-        if faults.active("agent_crash_after_tool"):
-            raise faults.SimulatedCrash("simulated kill after committing an agent tool")
     _stop(run, "settled" if _settled(subject, run.observations) else "max_steps")

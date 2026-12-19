@@ -122,6 +122,7 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 - Importing the tool module before the pipeline exposed an import cycle. Resolving the existing fallback helpers at use time fixed test collection.
 - The shared venv's PyTorch 2.16 aborted on import in the sandbox. Temporary PyTorch 2.8 and torchvision 0.23 wheels and a writable copy of the public suffix cache allowed the CPU tests to run. No project dependencies were added.
 - Git rejected the linked worktree's index lock. A writable clone provides the commit and push path.
+- The PR review found an evidence-judgment failure could look like an empty search. The trace now shows the model failure and retains the already reported search charge.
 
 ## Design v2 workspace (#55)
 
