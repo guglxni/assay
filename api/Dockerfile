@@ -29,21 +29,8 @@ COPY guidelines.yaml rates.yaml ./
 COPY tests/fixtures/ ./tests/fixtures/
 
 # A scanned page exercises the same Docling and RapidOCR setup as an upload.
-RUN python -c '\
-from pathlib import Path; \
-import tempfile; \
-import torch; \
-from PIL import Image, ImageDraw; \
-from app.adapters import documents; \
-assert torch.version.cuda is None; \
-tmp = tempfile.TemporaryDirectory(); \
-pdf = Path(tmp.name) / "warmup.pdf"; \
-image = Image.new("RGB", (240, 100), "white"); \
-ImageDraw.Draw(image).text((12, 32), "Assay OCR warmup", fill="black"); \
-image.save(pdf, "PDF"); \
-documents._converter().convert(pdf); \
-assert documents.OCR_ENGINE == "rapidocr-onnxruntime-ppocrv6-small"; \
-tmp.cleanup()' \
+COPY docker/warmup_ocr.py /tmp/warmup_ocr.py
+RUN python /tmp/warmup_ocr.py \
     && chown -R assay:assay "$HOME/.cache"
 
 USER assay
