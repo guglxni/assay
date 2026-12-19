@@ -1,0 +1,534 @@
+[
+ {
+  "matched_on": "Dexters Logistics Pvt Ltd",
+  "match_type": "name",
+  "matches": [
+   {
+    "confidence_score": 1.0,
+    "company_data": {
+     "crustdata_company_id": 1135896,
+     "basic_info": {
+      "name": "Dexters Logistics Pvt. Ltd.",
+      "primary_domain": "dexters.co.in",
+      "all_domains": [
+       "dexters.co.in"
+      ],
+      "year_founded": 2010,
+      "employee_count_range": "501-1000"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 1268881,
+     "basic_info": {
+      "name": "Teamglobal Logistics Pvt. Ltd.",
+      "primary_domain": "teamglobal.in",
+      "all_domains": [
+       "teamglobal.in"
+      ],
+      "year_founded": 2005,
+      "employee_count_range": "501-1000"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 721613,
+     "basic_info": {
+      "name": "Capricorn Logistics Pvt. Ltd",
+      "primary_domain": "capricornlogistics.com",
+      "all_domains": [
+       "capricornlogistics.com"
+      ],
+      "year_founded": 2001,
+      "employee_count_range": "1001-5000"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 1933199,
+     "basic_info": {
+      "name": "Aka Logistics Pvt Ltd",
+      "primary_domain": "akalogistics.com",
+      "all_domains": [
+       "akalogistics.com"
+      ],
+      "year_founded": null,
+      "employee_count_range": "5001-10000"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 14556,
+     "basic_info": {
+      "name": "SPOTON LOGISTICS PVT LTD",
+      "primary_domain": "spoton.co.in",
+      "all_domains": [
+       "samaracapital.com",
+       "spoton.co.in"
+      ],
+      "year_founded": 2011,
+      "employee_count_range": "1001-5000"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 1136330,
+     "basic_info": {
+      "name": "Seashell Logistics Pvt Ltd",
+      "primary_domain": "seashellgroup.in",
+      "all_domains": [
+       "seashellgroup.in"
+      ],
+      "year_founded": 2007,
+      "employee_count_range": "501-1000"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 6325122,
+     "basic_info": {
+      "name": "Scootsy Logistics Pvt Ltd",
+      "primary_domain": "scootsy.com",
+      "all_domains": [
+       "scootsy.com"
+      ],
+      "year_founded": 2015,
+      "employee_count_range": "201-500"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 1085374,
+     "basic_info": {
+      "name": "Dexters",
+      "primary_domain": "dexters.co.uk",
+      "all_domains": [
+       "dexters.co.uk"
+      ],
+      "year_founded": 1993,
+      "employee_count_range": "1001-5000"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 1133547,
+     "basic_info": {
+      "name": "Coldman Logistics Pvt Ltd",
+      "primary_domain": "coldman.in",
+      "all_domains": [
+       "coldman.in"
+      ],
+      "year_founded": 2016,
+      "employee_count_range": "51-200"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 1277817,
+     "basic_info": {
+      "name": "Carryfast Logistics Pvt Ltd",
+      "primary_domain": "carryfastlogistics.com",
+      "all_domains": [
+       "carryfastlogistics.com"
+      ],
+      "year_founded": 1976,
+      "employee_count_range": "201-500"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 5124951,
+     "basic_info": {
+      "name": "Attar Logistics Pvt. Ltd.",
+      "primary_domain": "attarlogistics.com",
+      "all_domains": [
+       "attarlogistics.com"
+      ],
+      "year_founded": 1966,
+      "employee_count_range": "501-1000"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 6625792,
+     "basic_info": {
+      "name": "RCPL Logistics Pvt Ltd",
+      "primary_domain": "rcpl.net.in",
+      "all_domains": [
+       "rcpl.net.in"
+      ],
+      "year_founded": null,
+      "employee_count_range": "501-1000"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 10296124,
+     "basic_info": {
+      "name": "Newaskar Logistics Pvt Ltd",
+      "primary_domain": "nlpl.net",
+      "all_domains": [
+       "nlpl.net"
+      ],
+      "year_founded": 1957,
+      "employee_count_range": "201-500"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 4621007,
+     "basic_info": {
+      "name": "VERITAS LOGISTICS PVT. LTD.",
+      "primary_domain": "veritaslogistics.com",
+      "all_domains": [
+       "veritaslogistics.com"
+      ],
+      "year_founded": 2004,
+      "employee_count_range": "51-200"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 3195865,
+     "basic_info": {
+      "name": "Mileage Logistics Pvt. Ltd.",
+      "primary_domain": "mileagelogistics.com",
+      "all_domains": [
+       "mileagelogistics.com"
+      ],
+      "year_founded": 2014,
+      "employee_count_range": "51-200"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 2048628,
+     "basic_info": {
+      "name": "Isa Logistics Pvt Ltd",
+      "primary_domain": "isalogistics.in",
+      "all_domains": [
+       "isalogistics.in"
+      ],
+      "year_founded": 2012,
+      "employee_count_range": "51-200"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 1957847,
+     "basic_info": {
+      "name": "Velex logistics pvt ltd",
+      "primary_domain": "velex.in",
+      "all_domains": [
+       "velex.in"
+      ],
+      "year_founded": 2013,
+      "employee_count_range": "11-50"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 3017678,
+     "basic_info": {
+      "name": "Nitco Logistics Pvt. Ltd",
+      "primary_domain": "nitcologistics.com",
+      "all_domains": [
+       "nitcologistics.com"
+      ],
+      "year_founded": 1964,
+      "employee_count_range": "1001-5000"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 4933614,
+     "basic_info": {
+      "name": "Mahalakshmi Logistics Pvt. Ltd.",
+      "primary_domain": "mahalakshmilogistics.com",
+      "all_domains": [
+       "mahalakshmilogistics.com"
+      ],
+      "year_founded": 1998,
+      "employee_count_range": "201-500"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 9245439,
+     "basic_info": {
+      "name": "Atlas Logistics Pvt. Ltd.",
+      "primary_domain": "atlaslogistics.co.in",
+      "all_domains": [
+       "atlaslogistics.co.in"
+      ],
+      "year_founded": 1998,
+      "employee_count_range": "201-500"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 921,
+     "basic_info": {
+      "name": "Chettinad Logistics Pvt Ltd",
+      "primary_domain": "chettinad.com",
+      "all_domains": [
+       "chettinad.com"
+      ],
+      "year_founded": null,
+      "employee_count_range": "1001-5000"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 5617363,
+     "basic_info": {
+      "name": "Biforst Logistics Pvt ltd",
+      "primary_domain": "biforst.com",
+      "all_domains": [
+       "biforst.com"
+      ],
+      "year_founded": 2003,
+      "employee_count_range": "11-50"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 1977940,
+     "basic_info": {
+      "name": "Starlink logistics Pvt Ltd.",
+      "primary_domain": "starlinklogistics.com",
+      "all_domains": [
+       "starlinklogistics.com"
+      ],
+      "year_founded": 2008,
+      "employee_count_range": "11-50"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 1277319,
+     "basic_info": {
+      "name": "Robinsons Cargo & Logistics Pvt. Ltd.",
+      "primary_domain": "robinsonsglobal.com",
+      "all_domains": [
+       "robinsonsglobal.com"
+      ],
+      "year_founded": 1954,
+      "employee_count_range": "51-200"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   },
+   {
+    "confidence_score": 0.6,
+    "company_data": {
+     "crustdata_company_id": 1265327,
+     "basic_info": {
+      "name": "Warehousing Express Logistics Pvt. Ltd.",
+      "primary_domain": "warehousingexpress.com",
+      "all_domains": [
+       "warehousingexpress.com"
+      ],
+      "year_founded": 2015,
+      "employee_count_range": "201-500"
+     },
+     "locations": {
+      "city": null,
+      "state": null,
+      "country": null,
+      "headquarters": null
+     }
+    }
+   }
+  ]
+ }
+]

@@ -6,11 +6,17 @@ llm_bad_key, llm_timeout, crash_in_verify, searxng_down.
 
 from __future__ import annotations
 
+from contextvars import ContextVar
+
 from .config import settings
+
+# Per-task faults for the chaos runner (the live worker keeps reading ASSAY_FAULTS).
+override: ContextVar[frozenset[str] | None] = ContextVar("faults_override", default=None)
 
 
 def active(name: str) -> bool:
-    return name in settings.faults
+    o = override.get()
+    return name in (o if o is not None else settings.faults)
 
 
 class SimulatedCrash(Exception):

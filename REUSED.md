@@ -8,7 +8,10 @@ The ContextCon Build rules allow open source libraries if you disclose what you 
 | Next.js | https://github.com/vercel/next.js | MIT | Frontend |
 | shadcn/ui | https://github.com/shadcn-ui/ui | MIT | UI components |
 | docling | https://github.com/docling-project/docling | MIT | Parsing PDFs, spreadsheets and emails |
-| crawl4ai | https://github.com/unclecode/crawl4ai | Apache-2.0 | Fetching company websites (add the attribution line its README asks for) |
+| RapidOCR | https://github.com/RapidAI/RapidOCR | Apache-2.0 | OCR for scanned PDFs through docling (PP-OCRv6 small models) |
+| onnxruntime | https://github.com/microsoft/onnxruntime | MIT | CPU inference backend for RapidOCR |
+| Tesseract | https://github.com/tesseract-ocr/tesseract | Apache-2.0 | OCR fallback (system binary) |
+| crawl4ai (planned, not used) | https://github.com/unclecode/crawl4ai | Apache-2.0 | Replaced by a plain httpx fetch of the company site (see NOTES.md 14:00) |
 | httpx | https://github.com/encode/httpx | BSD-3-Clause | HTTP client |
 | tenacity | https://github.com/jd/tenacity | Apache-2.0 | Retries |
 | RapidFuzz | https://github.com/rapidfuzz/RapidFuzz | MIT | Name matching |
@@ -20,6 +23,13 @@ The ContextCon Build rules allow open source libraries if you disclose what you 
 | Ruff | https://github.com/astral-sh/ruff | MIT | Lint in CI |
 | python-dotenv | https://github.com/theskumar/python-dotenv | BSD-3-Clause | Loading .env |
 | Pydantic | https://github.com/pydantic/pydantic | MIT | Schemas and validation |
+| Microsoft Presidio (analyzer, anonymizer) | https://github.com/microsoft/presidio | MIT | PII redaction at intake |
+| spaCy and en_core_web_sm | https://github.com/explosion/spaCy | MIT | NLP engine for Presidio |
+| pypdf | https://github.com/py-pdf/pypdf | BSD-3-Clause | PDF text layer when docling is not installed |
+| openpyxl | https://foss.heptapod.net/openpyxl/openpyxl | MIT | Reading .xlsx location sheets |
+| PyYAML | https://github.com/yaml/pyyaml | MIT | guidelines.yaml and rates.yaml |
+| ReportLab (dev, sample generation only) | https://www.reportlab.com/opensource/ | BSD-3-Clause | Making the synthetic proposal PDFs |
+| Pillow (dev, sample generation only) | https://github.com/python-pillow/Pillow | MIT-CMU (HPND) | The scanned-looking image PDF |
 | x402 (if used) | https://github.com/coinbase/x402 | see repo | Testnet premium payment |
 
 ## Written before 11:00 AM
@@ -29,9 +39,15 @@ The ContextCon Build rules allow open source libraries if you disclose what you 
 ## Data and APIs
 
 - Crustdata API (company identify, enrich, person search, web search, watcher)
-- GLEIF LEI data (if used)
+- GLEIF LEI data via api.gleif.org (CC0), legal name and registered city fallback
 - An LLM chosen by the user through LiteLLM (bring your own key); the model used for the demo is named in the README's "Models and tools"
 
+## Development tools (not shipped)
+
+| Tool | Source | Use |
+| --- | --- | --- |
+| Crustdata CLI v0.2.21 | https://docs.crustdata.com/for-agents/cli | Exploring real responses to build fixtures in api/tests/fixtures |
+| Groq (free tier) via LiteLLM | https://console.groq.com | Demo server-default LLM, `groq/openai/gpt-oss-120b`; users can bring any LiteLLM model |
 ## Frontend (web/, npm)
 
 | Package | Licence | Use |

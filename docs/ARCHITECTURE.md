@@ -45,7 +45,7 @@ Pipeline steps are pure functions of ledger input to ledger output, plus adapter
 
 | Step | Input | Output | Adapters |
 | --- | --- | --- | --- |
-| intake | raw files | claims with provenance, contradictions | docling, LLM (structured output) |
+| intake | raw files | claims with provenance, contradictions | docling (OCR: RapidOCR PP-OCRv6 on onnxruntime, Tesseract fallback), LLM (structured output) |
 | resolve | applicant name, domain, city | one company record or unresolved, merge log | Crustdata Identify (free), RapidFuzz, LLM tie-break |
 | verify | claims, company id | observations per claim with sources | Crustdata Enrich, Person Search, Web Search; fallbacks SearXNG, crawl4ai, GLEIF |
 | compare | claims, observations | fact states, confidence, FActScore line | app/math |
@@ -125,6 +125,14 @@ flowchart TD
   G -- yes --> R[Observation, source registry]
   G -- no --> X[No observation: state unverifiable]
 ```
+
+## Compliance layer
+
+- **Rule provenance**: decide records every `guidelines.yaml` rule ID that fired (for example `R-CONTRA-01`, `D-UNRES-01`) with the facts, sources, field paths and snapshot hashes behind it. The list goes into the signed record.
+- **Tamper evidence**: the ledger is hash-chained per submission; `GET /audit/{id}/export` returns the chain, the signature and a verify result.
+- **PII minimisation**: intake runs Microsoft Presidio (small spaCy model) over document text for person names, contact details and Indian ID numbers (place names allow-listed), and aggregates census sheets; raw bytes are blanked after intake.
+- **LLM provenance**: every LLM judgment is stored with provider, model, prompt version and mode (`llm_calls`), and copied into the record.
+- **Prohibited factors**: `guidelines.yaml` lists factors that may never rate a policy; pricing refuses any of them.
 
 ## Where state lives
 
