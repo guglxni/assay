@@ -12,6 +12,8 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 | 13:25 | Presidio PERSON redaction with en_core_web_sm | No | It redacted an Indian city name, which became a fake office claim. Turned PERSON off for free text; census sheets are aggregated instead; claims built from redaction tokens are dropped |
 | 13:25 | Presidio Indian recognizers | Partly | IN_PAN, IN_AADHAAR etc. are not loaded by default; registered them explicitly |
 | 13:30 | Crustdata and Codex MCP servers | Not visible | Neither appears in this Claude Code session's MCP list. Codex used through `codex exec` in worktree ../assay-web instead. Crustdata fixtures stay mocked until a key is in .env |
+| 13:45 | Chaos runner shared by pytest and POST /api/chaos/run, isolated per case with context variables (own DB, faults, fixture Crustdata transport, fake LLM) | Yes | 11 of 11 cases green; the live worker is never affected and no credits are spent |
+| 13:50 | MATH.md 7 score for a submission with no domain | Changed | Max possible was 0.7 so name-only applicants could never resolve; with no domain claimed the domain term is unknown, so the score is renormalised over name and location |
 | | | | |
 
 ## Approaches considered

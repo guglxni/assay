@@ -13,6 +13,7 @@ import sqlite3
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any
 
 from .config import settings
@@ -151,6 +152,8 @@ CREATE INDEX IF NOT EXISTS ix_entries_sub ON ledger_entries(submission_id, seq);
 """
 
 _local = threading.local()
+# The chaos runner points one task at its own database without touching the live worker.
+db_override: ContextVar[str | None] = ContextVar("db_override", default=None)
 
 
 def connect(path: str | None = None) -> sqlite3.Connection:
@@ -165,18 +168,20 @@ def connect(path: str | None = None) -> sqlite3.Connection:
 
 def db() -> sqlite3.Connection:
     """One connection per thread, re-opened if the configured path changes (tests)."""
-    conn = getattr(_local, "conn", None)
-    if conn is None or getattr(_local, "path", None) != settings.db_path:
-        conn = connect()
-        _local.conn, _local.path = conn, settings.db_path
+    path = db_override.get() or settings.db_path
+    conns = getattr(_local, "conns", None)
+    if conns is None:
+        conns = _local.conns = {}
+    conn = conns.get(path)
+    if conn is None:
+        conn = conns[path] = connect(path)
     return conn
 
 
 def reset_connection() -> None:
-    conn = getattr(_local, "conn", None)
-    if conn is not None:
+    for conn in (getattr(_local, "conns", None) or {}).values():
         conn.close()
-    _local.conn = None
+    _local.conns = {}
 
 
 @contextmanager

@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import random
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -93,6 +94,8 @@ def _headers() -> dict[str, str]:
 
 
 _fault_429_served: set[str] = set()
+# Chaos runner: a fixture transport (endpoint, body) -> (status, text, headers) instead of the network.
+transport_override: ContextVar = ContextVar("crustdata_transport", default=None)
 
 
 async def _send(method: str, endpoint: str, body: dict | None) -> tuple[int, str, httpx.Headers]:
@@ -105,6 +108,9 @@ async def _send(method: str, endpoint: str, body: dict | None) -> tuple[int, str
         return 402, '{"error":{"type":"insufficient_credits"}}', httpx.Headers()
     if faults.active("crustdata_nonsense"):
         return 200, '[{"matched_on": 7, "matches": "lots"}', httpx.Headers({"x-credits-used": "0"})
+    fixture = transport_override.get()
+    if fixture is not None:
+        return fixture(endpoint, body)
     if not settings.crustdata_api_key:
         raise CrustdataError(None, "CRUSTDATA_API_KEY is not set")
     async with httpx.AsyncClient(base_url=BASE, timeout=10.0) as client:

@@ -46,3 +46,8 @@ def test_match_scoring():
     assert registrable("https://www.acme.co.in/about") == "acme.co.in"
     s = score("Acme Freight Pvt Ltd", "acme.co.in", "Pune", "Acme Freight", ["acme.co.in"], '{"city": "Pune"}')
     assert s["score"] == 1.0
+
+
+def test_name_only_score_is_renormalised():
+    s = score("Acme Freight Pvt Ltd", None, None, "Acme Freight", ["acmefreight.in"], "")
+    assert s["domain_match"] is None and s["score"] == round(0.5 / 0.7, 3)

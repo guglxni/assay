@@ -81,6 +81,8 @@ s_k = 0.5 × name_sim + 0.3 × domain_match + 0.2 × location_match
 - domain_match = 1 if the registrable domains are equal, else 0
 - location_match = 1 if the claimed city appears in the candidate's locations, else 0
 
+When the submission claims no domain, the domain term is unknown rather than a mismatch, so the score is renormalised: s_k = (0.5 × name_sim + 0.2 × location_match) / 0.7 (changed on the day; see NOTES.md).
+
 Accept when the best s_k ≥ 0.8 and the gap to the second is ≥ 0.15. If two candidates are within 0.15, ask the LLM to choose with a structured explanation (Peeters, Steiner, Bizer 2023, https://arxiv.org/abs/2310.11244, found zero-shot LLM matchers competitive and able to explain decisions). Store the explanation in the merge log. If no candidate reaches 0.6, the company is unresolved and every Crustdata-dependent claim is unverifiable.
 
 Roadmap note for the README: for bulk vendor or member lists, Splink's Fellegi-Sunter model scores a pair as the sum of log(m_k / u_k) over agreeing fields; Ditto (https://arxiv.org/abs/2004.00584) reports 96.5% F1 on matching two company datasets.
