@@ -138,6 +138,13 @@ printf 'AZURE_SUBSCRIPTION_ID=%s\nAZURE_RG=%s\nACR_NAME=%s\n' "$AZURE_SUBSCRIPTI
 
 In GitHub under **Settings > Secrets and variables > Actions**, add repository secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, and `AZURE_SUBSCRIPTION_ID`. Add repository variables `AZURE_RG` and `ACR_NAME`, setting `ACR_NAME` last to enable deployments. The `Reader` role lets the workflow resolve the ACR login server. The application secrets stay in Azure Container Apps.
 
+## Live deployment
+
+- Web: https://assay-web.delightfulmeadow-f5d3a6d4.centralindia.azurecontainerapps.io
+- API: https://assay-api.delightfulmeadow-f5d3a6d4.centralindia.azurecontainerapps.io (health at /health, docs at /docs)
+- Resource group assay-rg, Container Apps environment assay-env, registry in centralindia. GitHub OIDC deploys on every push to main (repository variables AZURE_RG, ACR_NAME; secrets AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID).
+- First deploy built images with az acr build (no local Docker).
+
 ## SearXNG on Azure (optional fallback)
 
 Use it only if Crustdata web search credits run low or you want an independent second search. It takes about 15 minutes. Replace names in angle brackets.
