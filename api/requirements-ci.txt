@@ -1,2 +1,6 @@
+# CI: runtime minus the heavy optional parsers (docling, crawl4ai); providers are mocked.
+-r requirements.txt
 ruff
 pytest
+pytest-asyncio
+respx

@@ -39,7 +39,7 @@ jobs:
         run: pytest -q --ignore=tests/chaos || [ $? -eq 5 ]
       - name: Chaos suite (fault injection, mocked providers)
         run: |
-          if [ -d tests/chaos ]; then pytest -q tests/chaos; else echo "no chaos suite yet"; fi
+          pytest -q tests/chaos || [ $? -eq 5 ]  # 5 = none collected yet; remove once #11 lands
 
   web:
     runs-on: ubuntu-latest
