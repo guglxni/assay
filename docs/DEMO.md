@@ -45,3 +45,16 @@ Register `http://localhost:8000/mcp` in Claude Code. Use the server default mode
 | Approaches you rejected? | A chat assistant over the MCP server (no ledger, a chat window), an all-LLM pipeline (unexplainable, not repeatable), and a trained risk model (no labels today). |
 | Hardest case? | The contradictory submission: picking which value to price on. We price on the higher defensible exposure and ask the one question that moves the premium most. |
 | How did you test it? | Unit tests, ten failure and lifecycle tests, and 30 hand-labelled facts with a per-state accuracy table and Brier score. |
+
+## Agentic verifier and search trace (live)
+
+1. Open a run, for example Pune clean, and select the Mumbai office claim in the evidence table.
+2. The inspector's **Search trace** lists each step the agent took: `crustdata_enrich` (shared, reused across claims), then `crustdata_web_search`, `crustdata_web_fetch`, `crawl_page` and `gleif_lookup`, each with its arguments, result, source link, credits and time.
+3. Point at the stop reason. Headcount stops as "settled" after one step because Enrich gives `headcount.total` 141 within the 20% tolerance. Mumbai stops at the step limit with no strong source, so it stays "Could not verify". The model chose the tools; code decided the state.
+4. Live check on 19 Dec 16:30: Pune clean gave refer, Rs 10,82,300 (illustrative), 4.4 Crustdata credits for the whole submission.
+
+## A live agent calling Assay over MCP
+
+1. Open `/agents` and press **Check connection**: it shows server Assay, protocol 2025-06-18 and the three tools.
+2. In a terminal: `claude mcp add --transport http assay https://assay-api.delightfulmeadow-f5d3a6d4.centralindia.azurecontainerapps.io/mcp`
+3. Ask Claude Code: "Use assay to verify Dexters Logistics, dexters.co.in, 120 employees, offices in Pune and Mumbai, then get the quote." It calls `verify_company_claims` then `get_quote`; the quote id matches the REST run for the same input.

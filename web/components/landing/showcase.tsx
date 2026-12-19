@@ -48,7 +48,7 @@ const nav = [
   ["Product", "#features"],
   ["How it works", "#pipeline"],
   ["Evidence", "#evidence"],
-  ["MCP", "#mcp"],
+  ["For agents", "/agents"],
   ["Stack", "#stack"],
 ] as const;
 
@@ -452,6 +452,9 @@ export function Mcp() {
               <li key={t} className="flex gap-3"><code className="shrink-0 rounded-md bg-white/[0.06] px-2 py-0.5 font-mono text-[13px] text-emerald-300">{t}</code><span className="text-white/55">{d}</span></li>
             ))}
           </ul>
+          <Link href="/agents" className="mt-8 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[15px] font-medium text-[#07110E] transition-colors hover:bg-[#D7F5E8]">
+            Connect your agent <ArrowRight size={15} aria-hidden />
+          </Link>
         </BlurFade>
         <BlurFade inView delay={0.1}>
           <Terminal startOnView className="max-w-none border-white/10 bg-[#0B1713] text-white/80">
@@ -499,7 +502,7 @@ export function DarkFooter() {
           <Logo className="text-white" />
           <p className="mt-4 max-w-[22rem] text-[14px] leading-relaxed">Every company fact is fetched live from Crustdata and open sources. The broker documents in the examples are test files we wrote, so no real personal data is stored. Rates are illustrative, not an offer of insurance. Built for ContextCon Build, Bengaluru, 19 December 2026.</p>
         </div>
-        <FooterCol title="Product" links={[["Workspace", "/dashboard"], ["New submission", "/new"], ["Verify a record", "/verify"], ["Failure tests", "/chaos"]]} />
+        <FooterCol title="Product" links={[["Workspace", "/dashboard"], ["New submission", "/new"], ["For agents", "/agents"], ["Verify a record", "/verify"], ["Failure tests", "/chaos"]]} />
         <FooterCol title="Evidence" links={[["Crustdata", "https://crustdata.com"], ["GLEIF", "https://www.gleif.org"], ["OpenSanctions (CC BY-NC)", "https://www.opensanctions.org"]]} />
         <FooterCol title="Code" links={[["GitHub", REPO], ["API docs", `${API}/docs`], ["MCP endpoint", `${API}/mcp`]]} />
       </div>
