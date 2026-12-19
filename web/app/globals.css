@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* Light theme only: dark: utilities apply only under an explicit .dark class, never from the OS setting. */
+@custom-variant dark (&:is(.dark *));
+
 @theme inline {
   --font-sans: var(--font-familjen);
   --font-mono: var(--font-geist-mono);
