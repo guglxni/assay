@@ -148,3 +148,4 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 - For #62, the linked worktree rejected FETCH_HEAD writes. A writable clone isolated the NOTES.md conflict. The rebased remote branch preserved both sets of notes and the MCP code.
 | 16:15 | Search trace UI (#63) in the evidence inspector against the trace contract; demo mode carries a sample trace. Worked: tsc and lint clean. |
 | 16:25 | Live only (#72): withDemo no longer falls back to mock data, demo badges render nothing, the simulated kill-and-resume card is gone (the real chaos suite covers it), landing copy says live run. Worked: tsc, build. |
+| 16:30 | Agent planner now falls back through LLM_FALLBACK_MODEL on a rate limit (server default only). Live Pune clean run with the agent: refer, Rs 10,82,300, 4.4 credits; six claims settled from shared Enrich, Mumbai and Nagpur searched over web, fetch, crawl and GLEIF and left unverified. Worked. |
