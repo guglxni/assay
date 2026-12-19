@@ -30,3 +30,6 @@ data/uploads/
 # Local tool output
 graphify-out/
 samples-run.db*
+*.db-wal
+*.db-shm
+.claude/launch.json
