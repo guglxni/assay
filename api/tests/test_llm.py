@@ -106,3 +106,33 @@ def test_redact_handles_tracebacks():
     register(USER_KEY)
     assert USER_KEY not in redact(f"Traceback ... api_key='{USER_KEY}'")
     assert "[REDACTED]" in redact("Authorization: Bearer abcdefghijklmnopqrstuvwxyz")
+
+
+async def test_daily_rate_limit_falls_back_to_next_server_model(monkeypatch):
+    import litellm
+    from pydantic import BaseModel
+
+    from app.adapters import llm
+    from app.config import settings
+
+    class Out(BaseModel):
+        ok: bool
+
+    calls = []
+
+    async def fake(**kw):
+        calls.append(kw["model"])
+        if kw["model"] == "groq/openai/gpt-oss-120b":
+            raise litellm.RateLimitError(message="Rate limit reached on requests per day (RPD)",
+                                         llm_provider="groq", model=kw["model"])
+        from types import SimpleNamespace
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content='{"ok": true}'))])
+
+    monkeypatch.setattr(llm, "_acompletion", fake)
+    monkeypatch.setattr(llm, "_supports_schema", lambda m: True)
+    monkeypatch.setattr(settings, "llm_model", "groq/openai/gpt-oss-120b")
+    monkeypatch.setattr(settings, "llm_api_key", "gsk_test_not_real")
+    monkeypatch.setattr(settings, "llm_fallback_model", "groq/openai/gpt-oss-20b")
+    out, meta = await llm.complete_json(purpose="t", prompt_version="v", system="s", user="u", schema=Out)
+    assert out.ok and meta.model == "groq/openai/gpt-oss-20b"
+    assert calls == ["groq/openai/gpt-oss-120b", "groq/openai/gpt-oss-20b"]  # no retries on a daily cap

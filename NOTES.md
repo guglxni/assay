@@ -95,3 +95,4 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 - For #16, Ruff passed. Plain pytest aborted on the shared PyTorch import. Disabling PyTorch got 76 tests through and blocked OCR for the scanned sample. The locally available CPU PyTorch 2.8 build and bundled public-suffix list passed all 77 tests, including the scan.
 
 ## What we left out and why
+| 15:05 | Groq hit its daily request cap on gpt-oss-120b during a live run. Added LLM_FALLBACK_MODEL (comma list, server default only, same key): a daily-cap 429 is not retried and moves to the next model. Worked: test passes, 20b answers. |

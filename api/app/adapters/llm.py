@@ -20,6 +20,7 @@ from pydantic import BaseModel, ValidationError
 from tenacity import AsyncRetrying, retry_if_exception, stop_after_attempt
 
 from .. import faults, ledger, llmconfig
+from ..config import settings
 from ..secrets import redact
 from ..util import now_iso
 
@@ -62,7 +63,13 @@ class LLMMeta:
                 "mode": self.mode, "key_source": self.source}
 
 
+def _daily_quota(e: BaseException) -> bool:
+    return isinstance(e, litellm.RateLimitError) and "per day" in str(e).lower()
+
+
 def _retryable(e: BaseException) -> bool:
+    if _daily_quota(e):
+        return False  # a daily cap does not clear in seconds: move to the fallback model instead
     return isinstance(e, litellm.Timeout | litellm.RateLimitError | litellm.APIConnectionError
                       | litellm.InternalServerError | litellm.ServiceUnavailableError)
 
@@ -123,11 +130,33 @@ async def _call(cfg: llmconfig.LLMConfig, messages: list[dict], response_format:
     raise AssertionError("unreachable")
 
 
+class _RateLimited(LLMError):
+    pass
+
+
 async def complete_json(*, purpose: str, prompt_version: str, system: str, user: str, schema: type[T],
                         submission_id: str | None = None) -> tuple[T, LLMMeta]:
     cfg = llmconfig.resolve(submission_id)
     if cfg is None or not cfg.model:
         raise LLMNotConfigured()
+    # Server default only: when the provider rate-limits the default model, try LLM_FALLBACK_MODEL (comma list)
+    # with the same key. A user's own model choice is never swapped silently.
+    chain = [cfg]
+    if cfg.source == "server":
+        chain += [llmconfig.LLMConfig(m.strip(), cfg.api_key, "server")
+                  for m in settings.llm_fallback_model.split(",") if m.strip()]
+    for i, c in enumerate(chain):
+        try:
+            return await _complete(c, purpose, prompt_version, system, user, schema, submission_id)
+        except _RateLimited:
+            if i == len(chain) - 1:
+                raise
+            log.warning("LLM %s rate limited; falling back to %s", c.model, chain[i + 1].model)
+    raise AssertionError("unreachable")
+
+
+async def _complete(cfg: llmconfig.LLMConfig, purpose: str, prompt_version: str, system: str, user: str,
+                    schema: type[T], submission_id: str | None) -> tuple[T, LLMMeta]:
     use_schema = _supports_schema(cfg.model)
     meta = LLMMeta(cfg.provider, cfg.model, prompt_version, "json_schema" if use_schema else "json_mode", cfg.source)
     json_schema = schema.model_json_schema()
@@ -157,6 +186,9 @@ async def complete_json(*, purpose: str, prompt_version: str, system: str, user:
     except ValidationError as e:
         _record(submission_id, purpose, meta, False, "invalid_json")
         raise LLMError(f"LLM output did not match the schema after one repair: {str(e)[:200]}", "invalid") from None
+    except litellm.RateLimitError as e:
+        _record(submission_id, purpose, meta, False, "rate_limit")
+        raise _RateLimited(f"LLM rate limit at the provider ({cfg.model}): {redact(e)[:200]}", "provider") from None
     except Exception as e:  # noqa: BLE001 - timeouts, provider errors
         _record(submission_id, purpose, meta, False, type(e).__name__)
         raise LLMError(f"LLM call failed ({type(e).__name__}): {redact(e)[:200]}", "provider") from None

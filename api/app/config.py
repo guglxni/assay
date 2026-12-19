@@ -24,6 +24,7 @@ class Settings:
     crustdata_api_key: str = field(default_factory=lambda: _env("CRUSTDATA_API_KEY"))
     llm_model: str = field(default_factory=lambda: _env("LLM_MODEL"))
     llm_api_key: str = field(default_factory=lambda: _env("LLM_API_KEY"))
+    llm_fallback_model: str = field(default_factory=lambda: _env("LLM_FALLBACK_MODEL"))
     searxng_url: str = field(default_factory=lambda: _env("SEARXNG_URL"))
     db_path: str = field(default_factory=lambda: _env("ASSAY_DB_PATH", str(API_DIR / "assay.db")))
     sanctions_cache_dir: Path = field(
