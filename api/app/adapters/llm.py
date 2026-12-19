@@ -169,7 +169,18 @@ async def _complete(cfg: llmconfig.LLMConfig, purpose: str, prompt_version: str,
         sys_msg = f"{system}\n\nReply with one JSON object only, matching this JSON schema:\n{json.dumps(json_schema)}"
     messages = [{"role": "system", "content": sys_msg}, {"role": "user", "content": user}]
     try:
-        text = await _call(cfg, messages, response_format)
+        try:
+            text = await _call(cfg, messages, response_format)
+        except litellm.BadRequestError as e:
+            if not (use_schema and "validate json" in str(e).lower()):
+                raise
+            # The provider's strict schema check rejected the output: retry once in plain JSON mode.
+            meta.mode = "json_mode+schema_retry"
+            response_format = {"type": "json_object"}
+            messages = [{"role": "system", "content": f"{system}\n\nReply with one JSON object only, matching this "
+                                                      f"JSON schema:\n{json.dumps(json_schema)}"},
+                        {"role": "user", "content": user}]
+            text = await _call(cfg, messages, response_format)
         try:
             out = schema.model_validate_json(_extract_json(text))
         except ValidationError as ve:
@@ -186,8 +197,8 @@ async def _complete(cfg: llmconfig.LLMConfig, purpose: str, prompt_version: str,
     except ValidationError as e:
         _record(submission_id, purpose, meta, False, "invalid_json")
         raise LLMError(f"LLM output did not match the schema after one repair: {str(e)[:200]}", "invalid") from None
-    except litellm.RateLimitError as e:
-        _record(submission_id, purpose, meta, False, "rate_limit")
+    except (litellm.RateLimitError, litellm.BadRequestError) as e:
+        _record(submission_id, purpose, meta, False, "rate_limit" if isinstance(e, litellm.RateLimitError) else "bad_request")
         raise _RateLimited(f"LLM rate limit at the provider ({cfg.model}): {redact(e)[:200]}", "provider") from None
     except Exception as e:  # noqa: BLE001 - timeouts, provider errors
         _record(submission_id, purpose, meta, False, type(e).__name__)

@@ -136,3 +136,33 @@ async def test_daily_rate_limit_falls_back_to_next_server_model(monkeypatch):
     out, meta = await llm.complete_json(purpose="t", prompt_version="v", system="s", user="u", schema=Out)
     assert out.ok and meta.model == "groq/openai/gpt-oss-20b"
     assert calls == ["groq/openai/gpt-oss-120b", "groq/openai/gpt-oss-20b"]  # no retries on a daily cap
+
+
+async def test_strict_schema_rejection_retries_in_json_mode(monkeypatch):
+    from types import SimpleNamespace
+
+    import litellm
+    from pydantic import BaseModel
+
+    from app.adapters import llm
+    from app.config import settings
+
+    class Out(BaseModel):
+        ok: bool
+
+    formats = []
+
+    async def fake(**kw):
+        formats.append(kw["response_format"]["type"])
+        if kw["response_format"]["type"] == "json_schema":
+            raise litellm.BadRequestError(message="Failed to validate JSON. Please adjust your prompt.",
+                                          llm_provider="groq", model=kw["model"])
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content='{"ok": true}'))])
+
+    monkeypatch.setattr(llm, "_acompletion", fake)
+    monkeypatch.setattr(llm, "_supports_schema", lambda m: True)
+    monkeypatch.setattr(settings, "llm_model", "groq/openai/gpt-oss-20b")
+    monkeypatch.setattr(settings, "llm_api_key", "gsk_test_not_real")
+    monkeypatch.setattr(settings, "llm_fallback_model", "")
+    out, meta = await llm.complete_json(purpose="t", prompt_version="v", system="s", user="u", schema=Out)
+    assert out.ok and formats == ["json_schema", "json_object"] and "schema_retry" in meta.mode
