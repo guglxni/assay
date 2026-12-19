@@ -1,0 +1,3 @@
+# Optional heavy extras for local runs: layout-aware PDF and OCR, and site crawling.
+docling>=2.0
+crawl4ai>=0.4
