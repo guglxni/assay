@@ -157,6 +157,30 @@ Set backend variables in the shell or in the git-ignored root `.env`. Set fronte
 
 In web Settings, enter any LiteLLM `provider/model` and a key for that provider. The key stays in browser `sessionStorage` between requests. The browser sends it in the `X-Assay-LLM-Key` header when calling the API. The API holds it in memory for that run and passes it to LiteLLM. After a restart, resume from the browser to supply the key again or use the configured server default.
 
+## Connect an MCP client
+
+Assay exposes Streamable HTTP on `/mcp` on the same server as the REST API. Replace `<api>` with the deployed hostname. Set `ASSAY_MCP_ALLOWED_HOSTS` on the server to the hostnames it should accept, as a comma-separated list. Use a trusted deployment with HTTPS and restrict access at the gateway. A local API accepts loopback hosts by default.
+
+```bash
+claude mcp add --transport http assay 'https://<api>/mcp'
+# Or connect to the local development API
+claude mcp add --transport http assay http://localhost:8000/mcp
+```
+
+Use the server's default model, or configure the MCP client to send `X-Assay-LLM-Model` and `X-Assay-LLM-Key` as HTTP headers. In Claude Code you can reference a secret environment variable from your MCP config. For example, start Claude Code with `ASSAY_MCP_LLM_KEY` in its environment and use this registration in place of the preceding command.
+
+```bash
+claude mcp add-json assay '{"type":"http","url":"https://<api>/mcp","headers":{"X-Assay-LLM-Model":"openai/gpt-4o-mini","X-Assay-LLM-Key":"${ASSAY_MCP_LLM_KEY}"}}'
+```
+
+> Use Assay to check the broker's claim that Dexters Logistics (`dexters.co.in`) has 120 staff in Pune and Mumbai. Show the fact states and sources with their fetch times. Then get the decision, illustrative INR premium and quote ID, and check whether the signed audit record and hash chain verify.
+
+- `verify_company_claims` runs the existing submission pipeline. Only `company_name` is required. Pass up to 50 cities for office-by-office verification. A count alone is returned as a submitted claim.
+- `get_quote` takes the resulting `submission_id` and reads its current decision and quote ID. An issued quote includes the illustrative premium in INR. A referral or decline returns a null premium.
+- `audit_export` takes the same `submission_id` and returns the signed record, public key, hash chain and verification results.
+
+The verification tool waits up to 45 seconds for the worker. If the run is still active, repeat the same inputs to retrieve its results. Identical submissions reuse the existing submission and quote IDs. Failed runs show a reason and can be resumed through the API or web app.
+
 ## Models and tools
 
 | Tool | Role |
