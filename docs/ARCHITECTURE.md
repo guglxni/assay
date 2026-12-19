@@ -130,7 +130,7 @@ flowchart TD
 
 - **Rule provenance**: decide records every `guidelines.yaml` rule ID that fired (for example `R-CONTRA-01`, `D-UNRES-01`) with the facts, sources, field paths and snapshot hashes behind it. The list goes into the signed record.
 - **Tamper evidence**: the ledger is hash-chained per submission; `GET /audit/{id}/export` returns the chain, the signature and a verify result.
-- **PII minimisation**: intake runs Microsoft Presidio (small spaCy model) over document text for contact details and Indian ID numbers, and aggregates census sheets; raw bytes are blanked after intake.
+- **PII minimisation**: intake runs Microsoft Presidio (small spaCy model) over document text for person names, contact details and Indian ID numbers (place names allow-listed), and aggregates census sheets; raw bytes are blanked after intake.
 - **LLM provenance**: every LLM judgment is stored with provider, model, prompt version and mode (`llm_calls`), and copied into the record.
 - **Prohibited factors**: `guidelines.yaml` lists factors that may never rate a policy; pricing refuses any of them.
 

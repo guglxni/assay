@@ -48,3 +48,27 @@ def test_differs_prices_on_higher_exposure_and_forces_referral():
     ws = price([FactIn("f1", "headcount", "100", "differs", 3, "200", "crustdata")], 300000, rules.rates(),
                rules.guidelines())
     assert ws.lives == 160 and ws.referral_forced  # max(100, 200 x 0.8)
+
+
+CITY_TEXT = ("They have 120 employees across offices in Pune, Nagpur, Nashik, Aurangabad, Indore, Bhopal, "
+             "Coimbatore, Visakhapatnam and Chakan.")
+
+
+def test_person_names_redacted_but_cities_kept():
+    text = ("Employee Rahul Sharma and Priya Nair asked about cover. " + CITY_TEXT +
+            "\nDirector: Anil Shah\nRegards,\nRitika Menon")
+    out = pii.redact_text(text)
+    assert "Rahul Sharma" not in out and "Priya Nair" not in out and "Ritika Menon" not in out
+    for city in ("Pune", "Nagpur", "Nashik", "Aurangabad", "Indore", "Bhopal", "Coimbatore", "Visakhapatnam",
+                 "Chakan"):
+        assert city in out, city
+    assert "Anil Shah" in out  # director names are business information
+
+
+def test_submission_cities_outside_the_list_are_kept():
+    out = pii.redact_text("Third office: Ambernath, 12 staff. Fourth office: Lonavala.", {"Ambernath", "Lonavala"})
+    assert "Ambernath" in out and "Lonavala" in out
+
+
+def test_presidio_engine_is_active():
+    assert pii.engine_name() == "presidio"
