@@ -56,6 +56,6 @@ The ContextCon Build rules allow open source libraries if you disclose what you 
 | tailwindcss, @tailwindcss/postcss, tw-animate-css | MIT | Styling |
 | radix-ui (shadcn/ui primitives), class-variance-authority (Apache-2.0), lucide-react (ISC) | MIT / Apache-2.0 / ISC | Components and icons |
 | swr | MIT | Data fetching |
-| react-markdown | MIT | Rendering the quote letter |
+| react-markdown, remark-gfm | MIT | Rendering the quote letter (GFM tables) |
 | geist | OFL-1.1 | Fonts |
 | eslint, eslint-config-next, typescript (Apache-2.0), @types/* | MIT / Apache-2.0 | Lint and typecheck |

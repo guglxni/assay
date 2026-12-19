@@ -265,7 +265,9 @@ export function EvidenceTable({ submission }: { submission: Submission }) {
                 <TableCell className="min-w-40 max-w-56 align-top whitespace-normal text-xs text-muted-foreground">
                   <div>{sourceLine(fact.source, fact.fetched_at)}</div>
                   {fact.source && fact.source !== "crustdata" && <div className="mt-1.5 flex items-start gap-1.5 text-amber-900">
-                    <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />Web-verified, lower confidence
+                    <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />{fact.state === "verified"
+                      ? "Verified from a web source, lower confidence"
+                      : "Web source found, below the verification bar"}
                   </div>}
                 </TableCell>
                 <TableCell className="align-top"><Confidence fact={fact} /></TableCell>
@@ -275,7 +277,11 @@ export function EvidenceTable({ submission }: { submission: Submission }) {
               </TableRow>)}
               {pending.map((claim) => <TableRow key={claim.claim_id}>
                 <TableCell className="whitespace-normal"><div className="font-medium">{label(claim.field)}</div><p className="my-1">{display(claim.claimed)}</p><ProvenanceChip provenance={claim.provenance} /></TableCell>
-                <TableCell colSpan={5} className="text-muted-foreground">Verification pending</TableCell>
+                <TableCell colSpan={5} className="text-muted-foreground">{facts.length === 0
+                  ? "Verification pending"
+                  : claim.field === "office_count"
+                    ? "Not a sourced fact: checked against the offices listed in the submission"
+                    : "Not checked against public sources"}</TableCell>
               </TableRow>)}
             </TableBody>
           </Table>

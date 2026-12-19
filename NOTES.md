@@ -34,6 +34,7 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 | 14:20 | OCR engine chosen: RapidOCR on onnxruntime, PP-OCRv6 small, via docling RapidOcrOptions | Yes | docling.org bench: Tesseract 96.1% vs RapidOCR onnx 93.3% words on clean print; paperrust.org (24 Nov 2026): PP-OCRv6 small better on bad scans and 69% vs 31% on handwriting, faster, about 1 GB RAM, CPU only. On our scan it kept label and value together, 0.7 s warm. Tesseract stays as fallback |
 | 14:22 | Office typo "Mumbia" (csv) merged with "Mumbai" (pdf) now shows the known spelling | Yes | Typo kept as a variant |
 | 14:25 | Live runs of all five samples | Yes | clean refer 0.71; messy refer 0.73 (OCR + trading name); contradictory refer with headcount question; injected refer with N-SEC-01, same premium as clean; unknown decline D-UNRES-01, nothing guessed. About 12 credits in all |
+| 14:12 | Frontend run against the live API (pune-clean): SSE steps, evidence with source and fetch time, letter | Yes | Fixed: web-source label contradicted 'Could not verify'; office_count shown as pending forever; letter table needed remark-gfm |
 | | | | |
 
 ## Approaches considered

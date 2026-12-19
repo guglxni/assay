@@ -3,6 +3,7 @@
 import { Printer } from "lucide-react";
 import { isValidElement, type ReactNode } from "react";
 import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { BackLink, EmptyPanel, ErrorAlert, IllustrativeRate, LoadingPanel, PageTitle } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { useSubmission } from "@/lib/data";
@@ -35,7 +36,7 @@ export function QuoteLetter({ id }: { id: string }) {
       {letter && <article className="surface letter-paper mx-auto w-full max-w-3xl p-5 sm:p-10">
         <div className="mb-5"><IllustrativeRate /></div>
         <div className="letter-markdown">
-          <Markdown skipHtml components={{
+          <Markdown remarkPlugins={[remarkGfm]} skipHtml components={{
             p: ({ children }) => <p>{children}<RateTag>{children}</RateTag></p>,
             li: ({ children }) => <li>{children}<RateTag>{children}</RateTag></li>,
             img: () => null,
