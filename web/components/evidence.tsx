@@ -33,6 +33,11 @@ export function FactStateBadge({ state }: { state: FactState }) {
 
 export function ProvenanceChip({ provenance }: { provenance: Provenance | null | undefined }) {
   if (!provenance) return <span className="text-xs text-muted-foreground">No document reference</span>;
+  if (provenance.source === "broker_answer") {
+    const at = dateTime(provenance.answered_at);
+    return <DisclosureChip text={at ? `Broker answer, ${at} IST` : "Broker answer"}
+      detail={copyText([provenance.quote, provenance.note, "Evidence weight 0"].filter(Boolean).join(". "))} />;
+  }
   const reference = [
     provenance.file, provenance.page == null ? null : `p. ${provenance.page}`,
     [provenance.sheet, provenance.cell].filter(Boolean).join("!"),
@@ -231,10 +236,11 @@ function Confidence({ fact }: { fact: Fact }) {
 }
 
 export function EvidenceTable({ submission }: { submission: Submission }) {
-  const { facts, claims, terms, contradictions, decision, missing, security_notes } = submission;
+  const { facts, claims, terms, answers, contradictions, decision, missing, security_notes } = submission;
   const comparedClaims = new Set(facts.map(({ claim_id }) => claim_id));
   const termIds = new Set(terms.map(({ claim_id }) => claim_id));
-  const pending = claims.filter(({ claim_id }) => !comparedClaims.has(claim_id) && !termIds.has(claim_id));
+  const superseded = new Set(answers.flatMap(({ provenance }) => provenance.replaces_claim_ids ?? []));
+  const pending = claims.filter(({ claim_id }) => !comparedClaims.has(claim_id) && !termIds.has(claim_id) && !superseded.has(claim_id));
 
   return (
     <div className="flex flex-col gap-4">

@@ -1,10 +1,12 @@
-import { dateTime } from "@/lib/format";
+import { dateTime, display, money } from "@/lib/format";
 import { readSession, writeSession } from "@/lib/session";
 import {
   stepNames,
-  type Artifacts, type AuditExport, type ChaosCase, type ChaosResult, type Claim, type CreateSubmission,
+  type AnswerResult, type Artifacts, type AuditExport, type BrokerAnswer, type BrokerAnswerClaim,
+  type ChaosCase, type ChaosResult, type Claim, type CreateSubmission,
   type Decision, type Fact, type FactState, type Health, type Observation, type Outcome, type RecordVerification,
-  type SignedRecord, type Source, type Step, type Submission, type SubmissionSummary, type Worksheet,
+  type PriorQuote, type SignedRecord, type Source, type Step, type Submission, type SubmissionSummary,
+  type WatchDelivery, type WatchEvent, type WatchResult, type Worksheet,
 } from "@/lib/types";
 
 const demoIds = {
@@ -28,6 +30,7 @@ const fileNames = {
   decline: "northstar-request.txt",
 };
 const quoteId = "Q-2026-0013";
+const referralId = "Q-2026-0014";
 const outcomes = ["quote", "refer", "decline"] as const;
 const mockStatus = { quote: "quoted", refer: "referred", decline: "declined" } as const;
 
@@ -182,14 +185,16 @@ function fixture(outcome: Outcome): Submission {
     { claim_id: `${demoIds.quote}:c7`, field: "start_date", claimed: "2027-01-01", material: true, provenance: { file: fileNames.quote, page: 3, quote: "Requested start date: 1 January 2027" }, contradicts_claim_id: null },
   ] : [];
   const verified = facts.filter((fact) => fact.state === "verified").length;
-  const artifacts: Artifacts = { record_id: `rec-demo-${outcome}`, writer: "Demo fixture" };
+  const artifacts: Artifacts = { revision: 0, record_id: `rec-demo-${outcome}`, writer: "Demo fixture" };
   if (outcome === "quote") Object.assign(artifacts, { quote_id: quoteId, quote_letter_md: letter });
   if (outcome === "refer") {
+    artifacts.quote_id = referralId;
+    artifacts.quote_letter_md = referralLetter(referralId, worksheets.refer.premium_inr);
     artifacts.broker_email_draft = `Subject: Meridian Precision Works census confirmation\n\nHi,\n\nThank you for the group health submission. ${decision.question?.text}\n\nOnce we confirm the number of employees, we can review the premium.\n\nAssay underwriting`;
   }
 
   return {
-    submission_id: demoIds[outcome], status: mockStatus[outcome], received_at: times[outcome],
+    submission_id: demoIds[outcome], status: mockStatus[outcome], received_at: times[outcome], revision: 0,
     applicant_name: companyNames[outcome],
     files: [
       { name: fileNames[outcome], type: fileNames[outcome].split(".").at(-1) ?? "", sha256: demoHash(10), bytes: 18327 },
@@ -202,7 +207,7 @@ function fixture(outcome: Outcome): Submission {
       resolution: { method: "identify_domain", confidence: outcome === "quote" ? 0.99 : 0.92,
         merge_log: outcome === "refer" ? [{ field: "website", selected: "meridianprecision.example", rule: "Exact domain match" }] : [] },
     },
-    claims: [...claims, ...terms], facts, terms,
+    claims: [...claims, ...terms], facts, terms, answers: [], watch_events: [],
     contradictions: outcome === "refer" ? [{ field: "headcount", a: 168, b: 142, files: [fileNames.refer, "meridian-census.xlsx"] }] : [],
     missing: outcome === "decline" ? ["primary_domain", "registered_address"] : [],
     security_notes: [],
@@ -216,28 +221,142 @@ function fixture(outcome: Outcome): Submission {
 const fixtures = outcomes.map(fixture);
 const demoStore = "assay.demo.submissions";
 
-function demoRuns(): Submission[] {
+type DemoRun = Submission & { priorQuotes?: PriorQuote[] };
+
+function referralLetter(id: string, premium: number | null) {
+  return `# Referral notice for ${companyNames.refer}\n\nQuote reference: ${id}\n\nThis submission requires underwriting review.\n\nIllustrative annual premium: ${money(premium)}.`;
+}
+
+function demoRuns(): DemoRun[] {
   try {
-    return JSON.parse(readSession(demoStore) || "[]") as Submission[];
+    const runs = JSON.parse(readSession(demoStore) || "[]") as DemoRun[];
+    return runs.map((run) => ({ ...run, revision: run.revision ?? 0, answers: run.answers ?? [], watch_events: run.watch_events ?? [] }));
   } catch {
     return [];
   }
 }
 
 function allSubmissions() {
-  return [...demoRuns(), ...fixtures];
+  const runs = demoRuns();
+  return [...runs, ...fixtures.filter((fixture) => !runs.some((run) => run.submission_id === fixture.submission_id))];
+}
+
+function saveRun(run: DemoRun) {
+  if (!writeSession(demoStore, JSON.stringify([run, ...demoRuns().filter((item) => item.submission_id !== run.submission_id)]))) {
+    throw new Error("Browser session storage is unavailable. The demo could not save this change.");
+  }
+}
+
+function currentDemoRun(run: DemoRun): DemoRun {
+  const now = Date.now();
+  const ready = run.steps.at(-1)?.finished_at;
+  if (!ready || Date.parse(ready) <= now || !run.revision) return run;
+
+  const previous = run.priorQuotes?.[0];
+  return { ...run, status: "running", decision: null, worksheet: null, score: null,
+    artifacts: previous ? { revision: previous.revision, quote_id: previous.quote_id, quote_letter_md: previous.letter } : null,
+    steps: run.steps.map((step) => {
+      if (!step.finished_at || Date.parse(step.finished_at) <= now) return step;
+      const started = step.started_at && Date.parse(step.started_at) <= now;
+      return { ...step, status: started ? "running" : "pending", started_at: started ? step.started_at : null,
+        finished_at: null, summary: null };
+    }),
+  };
 }
 
 export function mockSubmission(id: string) {
-  return allSubmissions().find((item) => item.submission_id === id);
+  const run = allSubmissions().find((item) => item.submission_id === id);
+  return run && currentDemoRun(run);
+}
+
+export function mockPriorQuotes(id: string) {
+  const run = mockSubmission(id);
+  return run?.priorQuotes?.filter((quote) => quote.revision < (run.artifacts?.revision ?? 0)) ?? [];
 }
 
 export function mockList(): SubmissionSummary[] {
-  return allSubmissions().map((run) => ({
+  return allSubmissions().map(currentDemoRun).map((run) => ({
     submission_id: run.submission_id, status: run.status, applicant_name: run.applicant_name,
     received_at: run.received_at, outcome: run.decision?.outcome ?? null, premium_inr: run.worksheet?.premium_inr ?? null,
     quote_id: run.artifacts?.quote_id ?? null, score: run.score,
   }));
+}
+
+export function mockAnswer(id: string, input: BrokerAnswer): AnswerResult {
+  const run = mockSubmission(id);
+  const question = run?.decision?.question;
+  if (!run || !question || question.field !== input.field || question.fact_id !== input.fact_id) {
+    throw new Error("Wait for the current demo revision to finish and use its broker question.");
+  }
+  const headcount = Number(input.value);
+  if (!/^\d+$/.test(input.value) || !Number.isSafeInteger(headcount) || headcount < 1) {
+    throw new Error("Headcount must be a positive whole number.");
+  }
+  const target = run.facts.find((fact) => fact.fact_id === question.fact_id);
+  if (!target || !run.worksheet || !run.artifacts?.quote_id) throw new Error("The demo referral is unavailable.");
+
+  const at = new Date();
+  const revision = run.revision + 1;
+  const claimIndex = run.claims.length + 1;
+  const claimId = `${id}:c${claimIndex}`;
+  const factId = `${id}:f${claimIndex}`;
+  const answer: BrokerAnswerClaim = { claim_id: claimId, field: input.field, claimed: headcount, material: target.material,
+    contradicts_claim_id: null, provenance: { source: "broker_answer", quote: input.value, revision,
+      answered_at: at.toISOString(), fact_id: input.fact_id, note: input.note,
+      replaces_claim_ids: run.facts.filter((fact) => fact.field === input.field).map((fact) => fact.claim_id) } };
+  const verified = headcount === target.observed;
+  const fact: Fact = { ...target, claim_id: claimId, fact_id: factId, claimed_value: headcount,
+    state: verified ? "verified" : "differs", rule: verified ? 4 : 5, provenance: answer.provenance };
+  const facts = [...run.facts.filter((item) => item.field !== input.field), fact];
+  const verifiedCount = facts.filter((item) => item.state === "verified").length;
+  const remainingRules = run.decision!.rules_fired.filter((rule) => rule.rule_id === "R-LOCATION-01");
+  const nextQuestion = verified ? null : { ...question, fact_id: factId, claimed: headcount, state: "differs" as const,
+    delta_premium_inr: null,
+    text: `The broker answered ${headcount}, and the demo Crustdata snapshot shows ${display(target.observed)}. Can you confirm the number of employees to cover?` };
+  const revisedId = `${referralId}-${revision}`;
+  const worksheet = { ...run.worksheet, rows: run.worksheet.rows.map((row) => row.fact_id === target.fact_id ? { ...row, fact_id: factId } : row) };
+
+  saveRun({ ...run, revision, worksheet, facts, claims: [...run.claims, answer], answers: [...run.answers, answer],
+    contradictions: run.contradictions.filter((item) => item.field !== input.field),
+    score: { verified: verifiedCount, total: facts.length, share: verifiedCount / facts.length, materiality_weighted: verifiedCount / facts.length },
+    decision: { outcome: "refer", rules_fired: nextQuestion ? [{ rule_id: "R-HEADCOUNT-01", outcome: "refer",
+      text: "The headcount differs from the independent demo evidence.", detail: null, facts: [fact] }, ...remainingRules] : remainingRules,
+      question: nextQuestion },
+    steps: run.steps.map((step, index) => index < 2 ? step : { ...step, attempt: step.attempt + 1,
+      started_at: new Date(at.getTime() + (index - 2) * 500).toISOString(),
+      finished_at: new Date(at.getTime() + (index - 1) * 500).toISOString(),
+      summary: ["Checked independent demo evidence.", "Compared the revised claim.", "Reviewed the illustrative worksheet.",
+        "Referred for location review.", "Issued the revised demo referral."][index - 2] }),
+    artifacts: { revision, quote_id: revisedId, quote_letter_md: referralLetter(revisedId, worksheet.premium_inr),
+      broker_email_draft: nextQuestion ? `Hi,\n\n${nextQuestion.text}\n\nAssay underwriting` : null, writer: "Demo fixture" },
+    priorQuotes: [{ revision: run.revision, quote_id: run.artifacts.quote_id, outcome: "refer",
+      premium_inr: run.worksheet.premium_inr, letter: run.artifacts.quote_letter_md }, ...(run.priorQuotes ?? [])],
+  });
+  return { submission_id: id, revision, claim_id: claimId, status: "running" };
+}
+
+export function mockWatch(id: string, input: WatchDelivery): WatchResult {
+  const run = mockSubmission(id);
+  const fact = run?.facts.find(({ field }) => field === input.field);
+  const previousPremium = run?.worksheet?.premium_inr;
+  const previousLives = run?.worksheet?.lives;
+  if (run?.status !== "quoted" || !run.artifacts?.quote_id || !fact || !previousPremium || !previousLives) {
+    throw new Error("A priced demo quote with a headcount is required for a watcher preview.");
+  }
+  const premium = Math.round(previousPremium * input.new_value / previousLives / 100) * 100;
+  const delta = (premium - previousPremium) / previousPremium * 100;
+  const state: FactState = Math.abs(input.new_value - previousLives) / input.new_value > 0.2 ? "differs" : "verified";
+  const eventId = `watch_${crypto.randomUUID()}`;
+  const suggestion = Math.abs(delta) > 5 ? { fact, old_state: fact.state, new_state: state,
+    old_premium: previousPremium, new_premium: premium, delta_pct: Math.round(delta * 100) / 100,
+    suggestion_text: `Review the headcount update to ${input.new_value}. If confirmed, the illustrative annual premium would be ${money(premium)}.` } : null;
+  const event: WatchEvent = { watch_event_id: eventId, suggestion, quote_id: run.artifacts.quote_id, revision: run.revision,
+    field: input.field, fact_id: fact.fact_id, old_state: fact.state, new_state: state, rule: state === "differs" ? 5 : 4,
+    observation: { id: eventId, source: "watcher_test", endpoint: `/api/submissions/${id}/watch/test`, field_path: "headcount.total",
+      value: input.new_value, raw_value: input.new_value, fetched_at: new Date().toISOString(), weight: 1, confidence: 1,
+      snapshot_hash: null, support_quote: input.source_note } };
+  saveRun({ ...run, watch_events: [...run.watch_events, event] });
+  return { watch_event_id: eventId, suggestion };
 }
 
 export const mockHealth: Health = { ok: true, crustdata: "Demo data", credits_remaining: null, llm_server_default: false };
@@ -278,9 +397,7 @@ export async function mockCreate(form: FormData): Promise<CreateSubmission> {
     decision: { outcome: "decline", question: null, rules_fired: [{ rule_id: "R-ENTITY-01", text: "Company resolution is required to quote.", detail: "Live verification was unavailable during this demo run.", outcome: "decline", facts }] },
     artifacts: null,
   };
-  if (!writeSession(demoStore, JSON.stringify([run, ...demoRuns()]))) {
-    throw new Error("Browser session storage is unavailable. Demo submissions need it to open after upload.");
-  }
+  saveRun(run);
   return result;
 }
 
@@ -355,17 +472,17 @@ const mockRecords: SignedRecord[] = [
       "lives": 142,
       "outcome": "refer",
       "premium_inr": 1362950,
-      "quote_id": null,
+      "quote_id": "Q-2026-0014",
       "record_id": "rec-demo-refer",
       "rules": [
         "R-CONTRA-01"
       ],
       "submission_id": "demo-contradictory"
     },
-    "record_json": "{\"applicant_name\":\"Meridian Precision Works\",\"at\":\"2026-12-19T07:18:28.000Z\",\"illustrative\":true,\"lives\":142,\"outcome\":\"refer\",\"premium_inr\":1362950,\"quote_id\":null,\"record_id\":\"rec-demo-refer\",\"rules\":[\"R-CONTRA-01\"],\"submission_id\":\"demo-contradictory\"}",
-    "sha256": "28b2471d8ac4e4b16f9063cd80305712150432eff9d23a0fec6b6dc215704b0e",
-    "signature_b64": "+oQfrPFKWgHaccWKB86QI89g1cdbu4A8ld+YiIGpzcw/fHgmewKXd9ORWO1Z2pQ0WNglFYyalRBQLFEmYjrACw==",
-    "public_key_b64": "uStB49o6y25VtFJgNl+xldE+8vLLi+6WT0+KeVXt1/4=",
+    "record_json": "{\"applicant_name\":\"Meridian Precision Works\",\"at\":\"2026-12-19T07:18:28.000Z\",\"illustrative\":true,\"lives\":142,\"outcome\":\"refer\",\"premium_inr\":1362950,\"quote_id\":\"Q-2026-0014\",\"record_id\":\"rec-demo-refer\",\"rules\":[\"R-CONTRA-01\"],\"submission_id\":\"demo-contradictory\"}",
+    "sha256": "44d687ec70c96fdd7edc6883f7ae755ab8532f8c90d7ad9727eeb495800db4d7",
+    "signature_b64": "m/+X7SEQmp1k/gmQW4GMQV1gXocxFO/xgGdImb3AxFDIBVeozDvqL823Po0WoUCpNautEU9Q244kyj/HyR7JCg==",
+    "public_key_b64": "Cq3NiO8d+Ur5zvXQ2EAaAUL58fplDAxfe8tencCYn/I=",
     "algorithm": "Ed25519"
   },
   {
@@ -405,7 +522,8 @@ export async function mockVerify(recordJson: string, signature: string): Promise
   } catch {
     return { valid: false, sha256 };
   }
-  const rawKey = Uint8Array.from(atob(mockRecords[0].public_key_b64), (char) => char.charCodeAt(0));
+  const record = mockRecords.find(({ signature_b64 }) => signature_b64 === signature) ?? mockRecords[0];
+  const rawKey = Uint8Array.from(atob(record.public_key_b64), (char) => char.charCodeAt(0));
   const key = await crypto.subtle.importKey("raw", rawKey, "Ed25519", false, ["verify"]);
   return { valid: await crypto.subtle.verify("Ed25519", key, rawSignature, bytes), sha256 };
 }

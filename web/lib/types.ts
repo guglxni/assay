@@ -42,6 +42,12 @@ export interface Company {
 }
 
 export interface Provenance {
+  source?: "broker_answer";
+  answered_at?: string;
+  revision?: number;
+  fact_id?: string | null;
+  note?: string | null;
+  replaces_claim_ids?: string[];
   file?: string | null;
   page?: number | null;
   sheet?: string | null;
@@ -119,11 +125,11 @@ export interface DecisionRule {
 }
 
 export interface Question {
-  fact_id: string;
+  fact_id: string | null;
   field: string;
   claimed: unknown;
-  observed: unknown;
-  state: FactState;
+  observed?: unknown;
+  state: FactState | "contradictory" | "missing";
   delta_premium_inr: number | null;
   text: string;
 }
@@ -135,6 +141,7 @@ export interface Decision {
 }
 
 export interface Artifacts {
+  revision?: number | null;
   quote_id?: string | null;
   quote_letter_md?: string | null;
   broker_email_draft?: string | null;
@@ -145,12 +152,15 @@ export interface Artifacts {
 export interface Submission {
   submission_id: string;
   status: Status;
+  revision: number;
   received_at: string;
   applicant_name: string | null;
   files: { name: string; type: string; sha256: string; bytes: number }[];
   steps: Step[];
   company: Company | null;
   claims: Claim[];
+  answers: BrokerAnswerClaim[];
+  watch_events: WatchEvent[];
   facts: Fact[];
   terms: Claim[];
   contradictions: { field: string; a: unknown; b: unknown; files: string[] }[];
@@ -162,6 +172,64 @@ export interface Submission {
   artifacts: Artifacts | null;
   llm_calls: { purpose: string; provider: string; model: string; prompt_version: string; mode: string; ok: boolean; error: string | null; at: string }[];
   credits_used_total: number | null;
+}
+
+export interface BrokerAnswer {
+  field: string;
+  value: string;
+  fact_id: string | null;
+  note?: string;
+}
+
+export interface BrokerAnswerClaim extends Claim {
+  provenance: Provenance & { source: "broker_answer"; answered_at: string; revision: number };
+}
+
+export interface AnswerResult {
+  submission_id: string;
+  revision: number;
+  claim_id: string;
+  status: "running";
+}
+
+export interface WatchDelivery {
+  field: "headcount";
+  new_value: number;
+  source_note: string;
+}
+
+export interface WatchSuggestion {
+  fact: FactReference;
+  old_state: FactState;
+  new_state: FactState;
+  old_premium: number;
+  new_premium: number;
+  delta_pct: number;
+  suggestion_text: string;
+}
+
+export interface WatchResult {
+  watch_event_id: string;
+  suggestion: WatchSuggestion | null;
+}
+
+export interface WatchEvent extends WatchResult {
+  quote_id: string;
+  revision: number;
+  field: string;
+  fact_id: string;
+  old_state: FactState;
+  new_state: FactState;
+  observation: Omit<Observation, "url" | "source"> & { source: "watcher_test"; raw_value: unknown };
+  rule: number;
+}
+
+export interface PriorQuote {
+  revision: number;
+  quote_id: string;
+  outcome: Outcome;
+  premium_inr: number | null;
+  letter?: string | null;
 }
 
 export interface CreateSubmission {
@@ -184,7 +252,7 @@ export interface SignedRecord {
 export interface RecordVerification { valid: boolean; sha256: string }
 
 export interface AuditExport {
-  chain: { seq: number; kind: string; prev_hash: string | null; entry_hash: string; at: string }[];
+  chain: { seq: number; kind: string; payload_json?: string; prev_hash: string | null; entry_hash: string; at: string }[];
   chain_verify: { valid: boolean };
   signature_verify: unknown;
   verified: boolean;

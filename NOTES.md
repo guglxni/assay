@@ -72,5 +72,11 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 - A standard-library TypedDict failed FastAPI response validation on Python 3.11. The existing Pydantic model pattern passed.
 - The shared test environment aborted importing optional PyTorch, even with Presidio set to CPU. Disabling the optional import and using the bundled public-suffix list avoided the JIT crash and a cache write outside the workspace. All backend tests passed with these test-process settings.
 - Ran all three sample bundles and a pasted company name with the existing fake LLM and saved Crustdata fixtures. The scanned proposal used Tesseract CLI in the smoke run. All four issued a new decision record after the answer.
+- For #15, reused the run page’s SSE refresh after a broker answer and read superseded quotes from the audit chain’s signed records. Browser checks confirmed invalid-answer feedback, BYOK headers, the new revision, and history after reload. The API serves the current revision’s letter. Demo history can open earlier demo letters from the saved fixtures.
+- For #14, rendered watcher suggestions and event history from the API. Browser checks covered both a 27.66% increase and a change below the suggestion threshold. The issued quote, worksheet, and facts remained identical.
+- Used session storage and timed pipeline steps for the demo rerun. Browser checks confirmed the broker flow, historical letter, and watcher history across reloads at 375, 768, and 1280 px.
+- The API on port 8000 initially lacked both routes. After it was updated, both routes rejected invalid headcount and the audit and revision fields matched the contract. Its ledger had no priced quotes. An isolated server with synthetic provider fixtures passed both end-to-end flows.
+- The first TypeScript pass caught a widened demo watcher fact state. Giving the state its API type resolved it. Turbopack dev mode could not start macOS FSEvents in the sandbox. The production build served both flows for browser verification.
+- Ruff passed. Plain pytest aborted while importing optional PyTorch in the shared venv. With optional PyTorch disabled for the test process and the bundled public-suffix list selected, all 72 tests passed.
 
 ## What we left out and why

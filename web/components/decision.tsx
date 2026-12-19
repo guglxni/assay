@@ -6,6 +6,7 @@ import { ArrowUpRight, Check, CircleCheck, CircleX, Copy, FileText, MessageSquar
 import { cn } from "cn";
 import { FactStateBadge, RuleChip } from "@/components/evidence";
 import { EmptyPanel, IllustrativeRate } from "@/components/shared";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FactLink, type OpenFact } from "@/components/worksheet-table";
@@ -50,7 +51,9 @@ export function QuestionCard({ question, fact, draft, openFact }: { question: Qu
       <CardContent className="flex flex-col gap-4">
         <p className="text-sm font-medium">{copyText(question.text)}</p>
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <FactStateBadge state={question.state} />{fact ? <FactLink id={question.fact_id} openFact={openFact} /> : <span className="font-mono text-xs">{shortFact(question.fact_id)}</span>}
+          {question.state === "missing" || question.state === "contradictory"
+            ? <Badge variant="outline">{label(question.state)}</Badge> : <FactStateBadge state={question.state} />}
+          {fact ? <FactLink id={fact.fact_id} openFact={openFact} /> : question.fact_id && <span className="font-mono text-xs">{shortFact(question.fact_id)}</span>}
           <span className="text-muted-foreground">{sourceLine(fact?.source, fact?.fetched_at)}</span>
         </div>
         <dl className="grid gap-3 rounded-lg border bg-background p-3 sm:grid-cols-3">
@@ -84,6 +87,7 @@ export function DecisionPanel({ decision, facts, draft, openFact }: {
 }) {
   if (!decision) return <div className="surface"><EmptyPanel title="Decision pending" detail="The decision appears here when the guidelines have been evaluated." /></div>;
   const factIds = new Set(facts.map(({ fact_id }) => shortFact(fact_id)));
+  const questionFact = decision.question?.fact_id;
 
   return (
     <div className="flex flex-col gap-4">
@@ -106,7 +110,7 @@ export function DecisionPanel({ decision, facts, draft, openFact }: {
         </CardContent>
       </Card>
       {decision.outcome === "refer" && decision.question && <QuestionCard question={decision.question}
-        fact={facts.find(({ fact_id }) => shortFact(fact_id) === shortFact(decision.question!.fact_id))} draft={draft} openFact={openFact} />}
+        fact={questionFact ? facts.find(({ fact_id }) => shortFact(fact_id) === shortFact(questionFact)) : undefined} draft={draft} openFact={openFact} />}
     </div>
   );
 }
