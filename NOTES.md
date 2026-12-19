@@ -42,6 +42,16 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 | 14:16 | Ran the replay and full suite in a fresh requirements-ci.txt environment | Yes | Replay finished in 4.09 s with only the scan skipped; full suite passed 71 tests with the same skip |
 | 14:16 | Tried committing from the linked worktree, then staging with a temporary index | Partly | The sandbox denied both the linked index lock and commit message file; the staged diff passed checks with a temporary index |
 | 14:16 | Created the commit from the checked index and attached it to a local copy of the feature branch | Yes | The local copy is clean and the linked worktree still contains the edits |
+| #28 | Resolve the API image requirements for Linux AMD64 with CPU PyTorch constraints | Yes | Dry run resolved Docling, RapidOCR, CPU onnxruntime, Torch and TorchVision CPU wheels, and the spaCy model without CUDA dependencies |
+| #28 | Build both images and start the API with `ASSAY_OFFLINE=1` | Blocked | Docker CLI is installed but could not reach the daemon. Docker Desktop launch was blocked in this workspace, so the image builds and container smoke are unverified |
+| #28 | Run backend checks from the shared project virtualenv | Partial | Ruff passed. Pytest aborted in the host PyTorch import |
+| #28 | Retry with Python 3.11 and `requirements-ci.txt` in a temporary virtualenv | Yes | Ruff passed, all 67 tests passed, and `curl` to the offline Uvicorn process returned HTTP 200 from `/health` |
+| #28 | Replay the three sample folders and a typed company through the API with mocked providers | Yes on retry | The stock extraction mock missed the messy email's trading name. A sample-specific mock claim let the run finish. All four replays kept the same submission and quote IDs |
+| #28 | Check the Tesseract fallback on the messy scan | Yes on retry | Tesseract could not open the temporary image path directly. Passing the rendered page on stdin recovered the applicant name and headcount |
+| #28 | Build and serve the web standalone output | Yes | ESLint, TypeScript and the production build passed. The standalone Node server returned HTTP 200 |
+| #28 | Validate the Azure workflow and smoke check locally | Yes | Actionlint and the runbook's Bash syntax checks passed. Mocked Azure and HTTP responses confirmed readiness gating, retry on 503, success on 200 and failure on persistent 204. Live Azure was unconfigured |
+| #28 | Stage the deployment files and scan them with gitleaks | Yes on retry | The worktree index lock was denied. A temporary Git index let gitleaks scan the staged changes, and it found no leaks |
+| | | | |
 | | | | |
 | | | | |
 

@@ -1,0 +1,86 @@
+name: Deploy to Azure
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-azure
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: vars.ACR_NAME != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ACR_NAME: ${{ vars.ACR_NAME }}
+      AZURE_RG: ${{ vars.AZURE_RG }}
+      IMAGE_TAG: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+      AZURE_CORE_OUTPUT: none
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Resolve Azure endpoints
+        run: |
+          registry=$(az acr show --name "$ACR_NAME" --resource-group "$AZURE_RG" \
+            --query loginServer --output tsv)
+          api_host=$(az containerapp show --name assay-api --resource-group "$AZURE_RG" \
+            --query properties.configuration.ingress.fqdn --output tsv)
+          if [[ -z "$registry" || -z "$api_host" ]]; then
+            echo 'Could not resolve the ACR login server or the API ingress hostname.' >&2
+            exit 1
+          fi
+          {
+            echo "REGISTRY=$registry"
+            echo "API_URL=https://$api_host"
+          } >> "$GITHUB_ENV"
+
+      - name: Build and push both images
+        run: |
+          az acr login --name "$ACR_NAME"
+          docker build --platform linux/amd64 --tag "$REGISTRY/assay-api:$IMAGE_TAG" api
+          docker build --platform linux/amd64 --tag "$REGISTRY/assay-web:$IMAGE_TAG" \
+            --build-arg "NEXT_PUBLIC_API_URL=$API_URL" web
+          docker push "$REGISTRY/assay-api:$IMAGE_TAG"
+          docker push "$REGISTRY/assay-web:$IMAGE_TAG"
+
+      - name: Update Container Apps
+        run: |
+          for app in assay-api assay-web; do
+            az containerapp update --name "$app" --resource-group "$AZURE_RG" \
+              --image "$REGISTRY/$app:$IMAGE_TAG" \
+              --revision-suffix "run-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" --no-wait
+          done
+
+      - name: Smoke test API health
+        run: |
+          revision_suffix="run-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          for ((attempt = 1; attempt <= 24; attempt++)); do
+            api_ready=$(az containerapp show --name assay-api --resource-group "$AZURE_RG" \
+              --query properties.latestReadyRevisionName --output tsv)
+            web_ready=$(az containerapp show --name assay-web --resource-group "$AZURE_RG" \
+              --query properties.latestReadyRevisionName --output tsv)
+            if [[ "$api_ready" == "assay-api--$revision_suffix" && "$web_ready" == "assay-web--$revision_suffix" ]]; then
+              status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+                --connect-timeout 5 --max-time 10 "$API_URL/health") || status=000
+              if [[ "$status" == 200 ]]; then
+                echo "API /health returned HTTP 200 for $api_ready."
+                exit 0
+              fi
+              echo "API /health returned HTTP $status (attempt $attempt)." >&2
+            else
+              echo "Waiting for revisions with suffix $revision_suffix (attempt $attempt)."
+            fi
+            sleep 5
+          done
+          echo "API smoke test failed for deployment $revision_suffix." >&2
+          exit 1

@@ -11,6 +11,7 @@ The ContextCon Build rules allow open source libraries if you disclose what you 
 | RapidOCR | https://github.com/RapidAI/RapidOCR | Apache-2.0 | OCR for scanned PDFs through docling (PP-OCRv6 small models) |
 | onnxruntime | https://github.com/microsoft/onnxruntime | MIT | CPU inference backend for RapidOCR |
 | Tesseract | https://github.com/tesseract-ocr/tesseract | Apache-2.0 | OCR fallback (system binary) |
+| PyTorch and TorchVision | https://github.com/pytorch/pytorch and https://github.com/pytorch/vision | BSD-3-Clause | CPU wheels for Docling inference in the API image |
 | crawl4ai (planned, not used) | https://github.com/unclecode/crawl4ai | Apache-2.0 | Replaced by a plain httpx fetch of the company site (see NOTES.md 14:00) |
 | httpx | https://github.com/encode/httpx | BSD-3-Clause | HTTP client |
 | tenacity | https://github.com/jd/tenacity | Apache-2.0 | Retries |
@@ -29,7 +30,7 @@ The ContextCon Build rules allow open source libraries if you disclose what you 
 | openpyxl | https://foss.heptapod.net/openpyxl/openpyxl | MIT | Reading .xlsx location sheets |
 | PyYAML | https://github.com/yaml/pyyaml | MIT | guidelines.yaml and rates.yaml |
 | ReportLab (dev, sample generation only) | https://www.reportlab.com/opensource/ | BSD-3-Clause | Making the synthetic proposal PDFs |
-| Pillow (dev, sample generation only) | https://github.com/python-pillow/Pillow | MIT-CMU (HPND) | The scanned-looking image PDF |
+| Pillow | https://github.com/python-pillow/Pillow | MIT-CMU (HPND) | Generating scan-like PDFs for samples and the API image's OCR warmup |
 | x402 (if used) | https://github.com/coinbase/x402 | see repo | Testnet premium payment |
 
 ## Written before 11:00 AM
@@ -59,3 +60,12 @@ The ContextCon Build rules allow open source libraries if you disclose what you 
 | react-markdown, remark-gfm | MIT | Rendering the quote letter (GFM tables) |
 | geist | OFL-1.1 | Fonts |
 | eslint, eslint-config-next, typescript (Apache-2.0), @types/* | MIT / Apache-2.0 | Lint and typecheck |
+
+## Container images and deployment
+
+| Tool or resource | Source | Licence | Use |
+| --- | --- | --- | --- |
+| Official Python image (Debian slim) | https://github.com/docker-library/python | PSF-2.0 for Python, Debian component licences vary | API runtime |
+| Official Node.js image (Alpine) | https://github.com/nodejs/docker-node | MIT for Node.js, Alpine component licences vary | Build and serve the standalone web app |
+| Azure Login | https://github.com/Azure/login | MIT | GitHub Actions OIDC authentication |
+| Azure CLI | https://github.com/Azure/azure-cli | MIT | ACR login and Container Apps updates |
