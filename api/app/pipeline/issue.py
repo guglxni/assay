@@ -44,6 +44,11 @@ def keep_cited(text: str, valid_ids: set[str]) -> tuple[str, int]:
     return " ".join(kept), dropped
 
 
+def _ids(fids: str | None) -> str:
+    """Worksheet fact ids as short labels (f3,f7) to match the letter's citations."""
+    return ",".join(_short(x) for x in (fids or "").split(",") if x)
+
+
 def _short(fid: str) -> str:
     return "f" + fid.rsplit(":f", 1)[-1]
 
@@ -82,7 +87,7 @@ def _letter_md(outcome: str, company: str, body: str, ws: dict | None, quote_id:
     if ws:
         md += ["| Factor | Value | Fact | Note |", "| --- | --- | --- | --- |"]
         for r in ws["rows"]:
-            md.append(f"| {r['factor']} | {r['value']} | {r.get('fact_id') or ''} | {r.get('note') or ''}"
+            md.append(f"| {r['factor']} | {r['value']} | {_ids(r.get('fact_id'))} | {r.get('note') or ''}"
                       f"{' (illustrative rate)' if r.get('illustrative') else ''} |")
         md += ["", f"**Illustrative annual premium: Rs {ws['premium_inr']:,}**", ""]
     md += ["Guideline rules applied: " + ", ".join(r["rule_id"] for r in decision["rules_fired"]), ""]
