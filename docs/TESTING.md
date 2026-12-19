@@ -40,6 +40,10 @@ Plus two lifecycle tests:
 | 9 | Kill mid-verify, restart | Resumes at verify, reuses cache, same quote id, no extra credits for cached calls |
 | 10 | Submit the same files twice | Same submission id; one quote, one record |
 
+## Offline sample replay
+
+From `api/`, run `python -m pytest -q tests/test_samples_replay.py`. The suite submits every folder in `samples/` through the pipeline using captured Crustdata responses, the chaos suite's fake LLM and disabled fallbacks. It checks outcomes, repeated quote IDs and premium parity between the clean and injected samples. On CI, only `pune-messy` is skipped. Its scanned proposal requires Docling, ONNX Runtime and locally cached OCR and document models.
+
 ## Accuracy check (how you know it works)
 
 Hand-label 30 facts (MATH.md section 10) from the samples and two real companies by opening the source pages. Report: share correct per state, Brier score, and any fact Assay marked verified that was wrong. Put the table in the README under "How we tested it".
