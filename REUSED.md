@@ -41,6 +41,7 @@ The ContextCon Build rules allow open source libraries if you disclose what you 
 
 - Crustdata API (company identify, enrich, person search, web search, watcher)
 - GLEIF LEI data via api.gleif.org (CC0), legal name and registered city fallback
+- [OpenSanctions Consolidated Sanctions](https://www.opensanctions.org/datasets/sanctions/), `targets.simple.csv` (CC BY-NC 4.0, non-commercial use only), runtime data for local company and decision-maker screening
 - An LLM chosen by the user through LiteLLM (bring your own key); the model used for the demo is named in the README's "Models and tools"
 
 ## Development tools (not shipped)

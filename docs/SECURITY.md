@@ -27,6 +27,12 @@ Everything that is not code or config is untrusted: submission files, broker ema
 - Director names checked with Person Search are business information; keep only what the decision needs.
 - Logs never contain API keys or full documents.
 
+## Sanctions screening
+
+- Assay matches the resolved company and up to five decision makers locally. The public dataset download carries no applicant or director names. The cache keeps only entity IDs, types, names, aliases and source lists.
+- The signed decision records the dataset release or the reason screening was unavailable. A possible match goes to a person for review under `R-SANC-01`.
+- OpenSanctions bulk data is licensed under **CC BY-NC 4.0** for non-commercial use only. [OpenSanctions licensing](https://www.opensanctions.org/docs/commercial/exemption/)
+
 ## Secrets
 
 - `.env` and the signing key are in `.gitignore`. Check with `git status` before every push.

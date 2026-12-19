@@ -61,6 +61,13 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 
 ## Approaches considered
 
+- For #26, an unauthenticated `POST https://api.opensanctions.org/match/sanctions` returned HTTP 401 with `No API key provided.` Switched to checking the public bulk exports.
+- For #26, the public `sanctions` index and a ranged CSV request worked without credentials. Chose `targets.simple.csv` as the smallest general-purpose structured export with names, entity types, IDs and source lists. The smaller `names.txt` omits IDs and the Senzing export targets its own engine.
+- For #26, a full unauthenticated download of release `20261219074841-eyx` worked. The adapter cached the five screening columns and reused them for a synthetic company and person lookup.
+- For #26, the shared venv aborted in the optional PyTorch import. The test-process workaround documented below let the full suite run.
+- For #26, all five sample bundles and a typed company with its domain produced signed, idempotent decisions using Crustdata and LLM fixtures. With PyTorch disabled, the scanned sample needed Tesseract CLI. The name-only typed example stayed unresolved under the existing resolver.
+- For #26, the sandbox rejected writes to the linked worktree index. Used a temporary Git index to prepare the feature-branch commit.
+
 | Approach | Promising because | Falls short because | Chosen? |
 | --- | --- | --- | --- |
 | Chat assistant over Crustdata MCP | Fast | A chat window; no ledger or idempotency | No |

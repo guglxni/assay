@@ -71,6 +71,15 @@ The LiteLLM Python SDK (`pip install litellm`, MIT), so any provider works. All 
 
 Four uses only: claim extraction (structured output into a Pydantic schema), atomic claim decomposition, SAFE query writing and support judgment, and writing reasons, the quote letter and the broker question from fact ids. Temperature 0. Every output references fact ids; the issue step rejects any sentence without one.
 
+## OpenSanctions screening
+
+The hosted matching API requires an API key. Assay downloads the public [`sanctions/targets.simple.csv` export](https://data.opensanctions.org/datasets/latest/sanctions/targets.simple.csv) on first use without an account or credentials. The CSV provides names, aliases, entity types, IDs and source lists across the consolidated sanctions collection.
+
+- The cache defaults to `api/data/sanctions/`. Set `ASSAY_SANCTIONS_CACHE_DIR` to override it. To fetch a newer release, remove the cached CSV before the next run.
+- `ASSAY_OFFLINE=1` skips screening. `ASSAY_FAULTS=sanctions_timeout` simulates a download timeout when the cache is empty. The decision records either the release screened or the reason for the skip or failure.
+- Names are compared locally using exact normalized equality and RapidFuzz token-set scores of at least 92. A hit triggers a referral for human review.
+- The bulk dataset is **CC BY-NC 4.0**, non-commercial use only. [OpenSanctions bulk documentation](https://www.opensanctions.org/docs/bulk/updates/)
+
 ## Stretch: x402 testnet premium
 
 x402 (https://github.com/coinbase/x402): the server replies 402 with a `PAYMENT-REQUIRED` header, the client retries with `PAYMENT-SIGNATURE`, the server verifies and settles through a facilitator, and returns `PAYMENT-RESPONSE`. Python: `pip install x402`. Use a testnet only, record the payment intent in the ledger before sending, and check it on resume so a premium is never paid twice. Build this only if everything else is green by 3:30.

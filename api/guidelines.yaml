@@ -1,5 +1,5 @@
 # Underwriting guidelines. Loaded at startup, never from model output or documents.
-version: "2026-12-19.1"
+version: "2026-12-19.2"
 tolerance:
   headcount: 0.20        # relative
   office_count: 0
@@ -31,7 +31,9 @@ rules:
   R-CONTRA-01: {outcome: refer, text: "The submission contradicts itself on a material fact"}
   R-MISS-01: {outcome: refer, text: "Headcount is missing from the submission"}
   R-UNRES-01: {outcome: refer, text: "Company could not be resolved to one record"}
+  R-SANC-01: {outcome: refer, text: "Possible sanctions list match; a person must review"}
   N-SEC-01: {outcome: note, text: "Instruction-like text found in a document and treated as data only"}
+  N-SANC-01: {outcome: note, text: "OpenSanctions screening"}
   Q-STD-01: {outcome: quote, text: "All material facts within guidelines"}
 # Factors that may never be used to rate a group health policy. Pricing refuses them.
 prohibited_rating_factors:
