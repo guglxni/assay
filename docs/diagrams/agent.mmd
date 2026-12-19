@@ -1,0 +1,23 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Helvetica, Arial, sans-serif","fontSize":"16px","primaryColor":"#E3EFEB","primaryTextColor":"#122e28","primaryBorderColor":"#0E5A4A","lineColor":"#427369","clusterBkg":"#f7f7f2","clusterBorder":"#c3d7cd","actorBkg":"#E3EFEB","actorBorder":"#0E5A4A","signalColor":"#0E5A4A","edgeLabelBackground":"#ffffff"},"flowchart":{"curve":"basis","nodeSpacing":24,"rankSpacing":40}}}%%
+flowchart TB
+  classDef code fill:#E3EFEB,stroke:#0E5A4A,color:#121417
+  classDef model fill:#FFFFFF,stroke:#9AA8A2,color:#121417
+  classDef stop fill:#0E5A4A,stroke:#0E5A4A,color:#FFFFFF
+  classDef store fill:#FFF7E0,stroke:#E0C068,color:#121417
+  Start(["Claim to verify"]) --> Settled{"Do the observations<br/>settle the claim?<br/>(state rules in code)"}:::code
+  Settled -- "verified, differs or conflicting" --> S1(["Stop: settled"]):::stop
+  Settled -- "not yet" --> Steps{"Steps below limit?"}:::code
+  Steps -- "no" --> S2(["Stop at step limit"]):::stop
+  Steps -- "yes" --> First{"First step and<br/>Enrich available?"}:::code
+  First -- "yes" --> Enrich["crustdata_enrich<br/>shared once per submission"]:::code
+  First -- "no" --> Choose["Model picks the next tool<br/>web search, web fetch, crawl,<br/>SearXNG, GLEIF, jobs, identify"]:::model
+  Choose -- "no tool selected" --> End(["Stop and keep evidence"]):::stop
+  Choose --> Valid{"Known tool, valid args,<br/>not a repeat?"}:::code
+  Valid -- "no" --> S3(["Stop on error"]):::stop
+  Valid -- "yes" --> Budget{"Credit reserve fits<br/>the claim budget?"}:::code
+  Enrich --> Budget
+  Budget -- "no" --> S4(["Stop at budget limit"]):::stop
+  Budget -- "yes" --> Intent["Save intent to the ledger"]:::store
+  Intent --> Call["Call the adapter<br/>cache, retries, credit log"]:::code
+  Call --> Record["Save step: tool, args, summary,<br/>credits, source URL, time"]:::store
+  Record --> Settled

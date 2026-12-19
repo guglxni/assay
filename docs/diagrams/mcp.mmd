@@ -1,0 +1,16 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Helvetica, Arial, sans-serif","fontSize":"16px","primaryColor":"#E3EFEB","primaryTextColor":"#122e28","primaryBorderColor":"#0E5A4A","lineColor":"#427369","clusterBkg":"#f7f7f2","clusterBorder":"#c3d7cd","actorBkg":"#E3EFEB","actorBorder":"#0E5A4A","signalColor":"#0E5A4A","edgeLabelBackground":"#ffffff"},"flowchart":{"curve":"basis","nodeSpacing":24,"rankSpacing":40}}}%%
+sequenceDiagram
+  autonumber
+  participant G as Agent (Claude Code)
+  participant S as Assay MCP /mcp
+  participant P as Pipeline and ledger
+  G->>S: initialize, tools/list
+  S-->>G: verify_company_claims, get_quote, audit_export
+  G->>S: verify_company_claims(Dexters Logistics, dexters.co.in, 120)
+  S->>P: same submission path and idempotency key as REST
+  P-->>S: facts with states, sources and fetch times
+  S-->>G: example facts and evidence
+  G->>S: get_quote(submission_id)
+  S-->>G: refer, null premium, quote ID
+  G->>S: audit_export(submission_id)
+  S-->>G: signed record, public key, hash chain
