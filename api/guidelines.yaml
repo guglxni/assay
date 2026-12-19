@@ -1,0 +1,49 @@
+# Underwriting guidelines. Loaded at startup, never from model output or documents.
+version: "2026-12-19.1"
+tolerance:
+  headcount: 0.20        # relative
+  office_count: 0
+  founded_year: 1        # years
+freshness_days: 90
+half_life_days: 180
+source_weights:
+  gleif: 0.95            # legal name and registered address only
+  crustdata: 0.90
+  company_site: 0.75
+  web_safe: 0.60
+  broker: 0.0
+state_thresholds:
+  min_confidence: 0.7
+  weak_below: 0.5
+decision:
+  quote_min_score: 0.8   # materiality-weighted S_m
+  decline_below_score: 0.5
+  authority_max_lives: 1000
+  excluded_industries: ["mining"]   # example only
+# Each rule has a stable ID that is written into the decision record when it fires.
+rules:
+  D-EXCL-01: {outcome: decline, text: "Industry is excluded by the guidelines"}
+  D-UNRES-01: {outcome: decline, text: "Company could not be resolved and fewer than half of material claims are verified"}
+  R-MAT-01: {outcome: refer, text: "A material fact differs from a strong source beyond tolerance"}
+  R-MAT-02: {outcome: refer, text: "Strong sources conflict on a material fact"}
+  R-SCORE-01: {outcome: refer, text: "Materiality-weighted verification score is between 0.5 and 0.8"}
+  R-AUTH-01: {outcome: refer, text: "Lives exceed the underwriting authority limit"}
+  R-CONTRA-01: {outcome: refer, text: "The submission contradicts itself on a material fact"}
+  R-MISS-01: {outcome: refer, text: "Headcount is missing from the submission"}
+  R-UNRES-01: {outcome: refer, text: "Company could not be resolved to one record"}
+  N-SEC-01: {outcome: note, text: "Instruction-like text found in a document and treated as data only"}
+  Q-STD-01: {outcome: quote, text: "All material facts within guidelines"}
+# Factors that may never be used to rate a group health policy. Pricing refuses them.
+prohibited_rating_factors:
+  - gender
+  - religion
+  - caste
+  - ethnicity
+  - nationality
+  - marital_status
+  - sexual_orientation
+  - pregnancy
+  - disability
+  - health_condition
+  - genetic_information
+  - individual_medical_history

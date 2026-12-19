@@ -209,3 +209,45 @@ async def health():
 @app.get("/health")
 async def health_root():
     return {"ok": True}
+
+
+@app.get("/api/records/{record_id}")
+def get_record(record_id: str):
+    from . import signing
+
+    r = ledger.db().execute("SELECT * FROM records WHERE id=?", (record_id,)).fetchone()
+    if not r:
+        raise HTTPException(404, "No such record")
+    return {"record_id": r["id"], "submission_id": r["submission_id"], "record": json.loads(r["record_json"]),
+            "record_json": r["record_json"], "sha256": r["sha256"], "signature_b64": r["signature_b64"],
+            "public_key_b64": signing.public_key_b64(), "algorithm": "Ed25519 over SHA-256(canonical JSON)"}
+
+
+@app.post("/api/records/verify")
+async def verify_record(body: dict):
+    from . import signing
+
+    record = body.get("record_json") or body.get("record")
+    sig = body.get("signature_b64") or body.get("signature")
+    if record is None or not sig:
+        raise HTTPException(422, "Send record (or record_json) and signature_b64")
+    return signing.verify_record(record, sig, body.get("public_key_b64"))
+
+
+@app.get("/audit/{sid}/export")
+@app.get("/api/audit/{sid}/export")
+def audit_export(sid: str):
+    from . import signing
+
+    conn = ledger.db()
+    if not conn.execute("SELECT 1 FROM submissions WHERE id=?", (sid,)).fetchone():
+        raise HTTPException(404, "No such submission")
+    entries = ledger.chain(conn, sid)
+    chain_result = ledger.verify_chain(entries, sid)
+    rec = conn.execute("SELECT * FROM records WHERE submission_id=?", (sid,)).fetchone()
+    sig_result = signing.verify_record(rec["record_json"], rec["signature_b64"]) if rec else None
+    return {"submission_id": sid, "chain": entries, "chain_verify": chain_result,
+            "record": {"record_id": rec["id"], "sha256": rec["sha256"], "signature_b64": rec["signature_b64"],
+                       "record_json": rec["record_json"]} if rec else None,
+            "signature_verify": sig_result, "public_key_b64": signing.public_key_b64(),
+            "verified": chain_result["valid"] and (sig_result is None or sig_result["valid"])}

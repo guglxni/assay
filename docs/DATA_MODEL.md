@@ -102,6 +102,26 @@ CREATE TABLE payments (                -- stretch
   network TEXT, tx_ref TEXT
 );
 
+CREATE TABLE llm_calls (               -- provider, model and prompt version on every LLM judgment (never the key)
+  id INTEGER PRIMARY KEY AUTOINCREMENT, submission_id TEXT, purpose TEXT NOT NULL,
+  provider TEXT, model TEXT, prompt_version TEXT NOT NULL, mode TEXT, ok INTEGER NOT NULL, error TEXT, at TEXT NOT NULL
+);
+
+CREATE TABLE events (                  -- SSE source, replayable by id (Last-Event-ID)
+  id INTEGER PRIMARY KEY AUTOINCREMENT, submission_id TEXT NOT NULL, type TEXT NOT NULL, step TEXT,
+  data_json TEXT NOT NULL, at TEXT NOT NULL
+);
+
+CREATE TABLE ledger_entries (          -- hash chain: entry_hash = SHA-256([prev_hash, submission_id, kind, payload_json, at])
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, submission_id TEXT NOT NULL, kind TEXT NOT NULL,
+  payload_json TEXT NOT NULL, prev_hash TEXT NOT NULL, entry_hash TEXT NOT NULL, at TEXT NOT NULL
+);
+
+CREATE TABLE files (                   -- raw uploads, emptied (hash kept) once intake has stored claims
+  submission_id TEXT NOT NULL, name TEXT NOT NULL, sha256 TEXT NOT NULL, content BLOB NOT NULL,
+  PRIMARY KEY (submission_id, name)
+);
+
 CREATE TABLE credit_log (
   at TEXT NOT NULL, endpoint TEXT NOT NULL, credits REAL, status INTEGER
 );
@@ -116,6 +136,14 @@ CREATE TABLE credit_log (
 | unverifiable | No source, or only weak ones | grey |
 | stale | Best source is older than the freshness window | amber |
 | conflicting | Two strong sources disagree with each other | purple |
+
+## Hash chain and audit export
+
+Every submission has its own chain. `received`, each `step:<name>` output and the signed `record` are appended as entries; each entry stores the previous entry's hash (the first uses 64 zeros). `GET /audit/{submission_id}/export` returns the chain, the signed record, `chain_verify` (recomputes every hash) and `signature_verify` (Ed25519). Changing any stored step output breaks the chain at that entry.
+
+## Personal data
+
+Only aggregates are stored. An employee census sheet becomes `{headcount, age_bands, locations}` in the intake step output; rows, names and dates of birth are never written. Raw upload bytes are blanked after intake (the SHA-256 stays in `raw_files_json`).
 
 ## Idempotency and resume rules
 

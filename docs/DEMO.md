@@ -13,6 +13,10 @@ The judges first score every team from the demo video and repo (5:00 to 5:40 PM)
 
 If something breaks live: say what should have happened, then show the next step (handbook advice).
 
+## Compliance beat (15 seconds, inside step 3)
+
+Open the Record tab: point at the guideline rule IDs that fired with their sources, the provider, model and prompt version on each LLM judgment, and "Audit chain verified". Say: "Rates never use prohibited factors; our tests check it."
+
 ## Video plan (4:30 to 4:50)
 
 - Screen record at 1080p with system audio off and a voice-over, or narrate live.
