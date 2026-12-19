@@ -48,3 +48,14 @@ The ContextCon Build rules allow open source libraries if you disclose what you 
 | --- | --- | --- |
 | Crustdata CLI v0.2.21 | https://docs.crustdata.com/for-agents/cli | Exploring real responses to build fixtures in api/tests/fixtures |
 | Groq (free tier) via LiteLLM | https://console.groq.com | Demo server-default LLM, `groq/openai/gpt-oss-120b`; users can bring any LiteLLM model |
+## Frontend (web/, npm)
+
+| Package | Licence | Use |
+| --- | --- | --- |
+| next, react, react-dom | MIT | App Router frontend |
+| tailwindcss, @tailwindcss/postcss, tw-animate-css | MIT | Styling |
+| radix-ui (shadcn/ui primitives), class-variance-authority (Apache-2.0), lucide-react (ISC) | MIT / Apache-2.0 / ISC | Components and icons |
+| swr | MIT | Data fetching |
+| react-markdown | MIT | Rendering the quote letter |
+| geist | OFL-1.1 | Fonts |
+| eslint, eslint-config-next, typescript (Apache-2.0), @types/* | MIT / Apache-2.0 | Lint and typecheck |
