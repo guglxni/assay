@@ -35,6 +35,14 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 | 14:22 | Office typo "Mumbia" (csv) merged with "Mumbai" (pdf) now shows the known spelling | Yes | Typo kept as a variant |
 | 14:25 | Live runs of all five samples | Yes | clean refer 0.71; messy refer 0.73 (OCR + trading name); contradictory refer with headcount question; injected refer with N-SEC-01, same premium as clean; unknown decline D-UNRES-01, nothing guessed. About 12 credits in all |
 | 14:12 | Frontend run against the live API (pune-clean): SSE steps, evidence with source and fetch time, letter | Yes | Fixed: web-source label contradicted 'Could not verify'; office_count shown as pending forever; letter table needed remark-gfm |
+| 14:13 | Baseline pytest using the shared API virtualenv | No | PyTorch aborted on import through Presidio in the sandbox |
+| 14:15 | Replayed the five sample folders with respx capture fixtures and the existing fake LLM | Yes | All five passed with local OCR models, including quote ID reuse and clean/injected premium parity |
+| 14:15 | Ran the full suite with a temporary older PyTorch overlay | Partly | OCR worked, but the existing compliance test could not lock its public-suffix cache in the sandbox |
+| 14:16 | Used the packaged public-suffix list with caching disabled and reran ruff and pytest | Yes | Lint passed and all 72 tests passed with OCR in the shared virtualenv plus the temporary overlay |
+| 14:16 | Ran the replay and full suite in a fresh requirements-ci.txt environment | Yes | Replay finished in 4.09 s with only the scan skipped; full suite passed 71 tests with the same skip |
+| 14:16 | Tried committing from the linked worktree, then staging with a temporary index | Partly | The sandbox denied both the linked index lock and commit message file; the staged diff passed checks with a temporary index |
+| 14:16 | Created the commit from the checked index and attached it to a local copy of the feature branch | Yes | The local copy is clean and the linked worktree still contains the edits |
+| | | | |
 | | | | |
 
 ## Approaches considered
