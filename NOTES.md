@@ -126,3 +126,4 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 - The linked worktree rejected its Git index lock. Prepared the commit in a writable clone on the same branch.
 - The local decline response carried a company resolution with null names. Kept its merge log accessible and showed the unresolved state instead of trying to format a missing name.
 - The final taste review reported no findings across the run, letter, verify and failure-test views at five widths. Browser captures at 1440 and 390 pixels use named demo fixtures.
+| 16:05 | Landing revamp: dark hero with flickering grid and border beam, animated beam pipeline, spotlight bento of eight features, number tickers, stack marquee, MCP terminal, dark footer. The old global h2/h3 rules squeezed the new headings to 19ch; scoped them to non-showcase sections. Worked. |
