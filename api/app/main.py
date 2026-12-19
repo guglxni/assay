@@ -79,7 +79,15 @@ async def lifespan(app: FastAPI):
     resumed = await orchestrator.worker.start()
     if resumed:
         log.info("resumed %d submission(s) on boot", len(resumed))
+    prefetch = None
+    if not settings.offline:
+        # fetch the sanctions list (about 86 MB) in the background so the first decision is not slowed by it
+        from .adapters import sanctions
+
+        prefetch = asyncio.create_task(asyncio.to_thread(sanctions.screen, ["assay warm-up"], "company"))
     yield
+    if prefetch and not prefetch.done():
+        prefetch.cancel()
     await orchestrator.worker.stop()
 
 
