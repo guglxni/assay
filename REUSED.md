@@ -59,7 +59,10 @@ The ContextCon Build rules allow open source libraries if you disclose what you 
 | radix-ui (shadcn/ui primitives), class-variance-authority (Apache-2.0), lucide-react (ISC) | MIT / Apache-2.0 / ISC | Components and icons |
 | swr | MIT | Data fetching |
 | react-markdown, remark-gfm | MIT | Rendering the quote letter (GFM tables) |
-| geist | OFL-1.1 | Fonts |
+| geist | OFL-1.1 | Geist Mono for identifiers and amounts |
+| [Familjen Grotesk](https://github.com/Familjen-Sthlm/familjen-grotesk) | OFL-1.1 | Interface typeface, self-hosted through Next.js font optimization |
+| [motion](https://github.com/motiondivision/motion) | MIT | React animation for the v2 landing and run views |
+| [@number-flow/react](https://github.com/barvian/number-flow) | MIT | Premium transitions for the v2 landing and run views |
 | eslint, eslint-config-next, typescript (Apache-2.0), @types/* | MIT / Apache-2.0 | Lint and typecheck |
 
 ## Container images and deployment
