@@ -53,6 +53,10 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 | #28 | Stage the deployment files and scan them with gitleaks | Yes on retry | The worktree index lock was denied. A temporary Git index let gitleaks scan the staged changes, and it found no leaks |
 | | | | |
 | | | | |
+| 14:26 | Typed company name live: "Delhivery, Gurugram, about 500 employees" | Yes | Resolved by name to 5798 (delhivery.com); headcount 500 vs 36,097 differs; refer R-MAT-01, R-SCORE-01, R-AUTH-01. Gurugram unverifiable: Crustdata HQ reads "DLF QE, Haryana" with no city name, so that is the honest state |
+| 14:20 | Broker answer live on contradictory: answer headcount 120 | Yes | Contradiction and 210 mismatch cleared; revision 1 at Rs 11,22,400 (was 19,64,200); next question asks about Nashik |
+| 14:20 | Codex CLI (gpt-6.2-sol) as parallel second worker, one worktree per issue | Yes | Five tasks done (web, README, broker answer and watcher, deploy files, replay tests). Three at once reach the OpenAI 1M tokens per minute limit; its sandbox sometimes cannot write the linked worktree's git index, so Claude Code commits those |
+| 14:22 | First Azure build: ACR rejected the inline multi-line python -c in api/Dockerfile | Fixed | Warm-up moved to api/docker/warmup_ocr.py (#45) |
 | | | | |
 
 ## Approaches considered
