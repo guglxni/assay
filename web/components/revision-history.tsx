@@ -1,41 +1,74 @@
 "use client";
 
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import useSWR from "swr";
+import { recordPath, useLiveAudit } from "@/app/s/live-run";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ErrorAlert, IllustrativeRate } from "@/components/shared";
-import { usePriorQuotes } from "@/lib/data";
-import { money, outcomeLabels, submissionPath } from "@/lib/format";
+import { apiJson } from "@/lib/api";
+import { copyText, dateTime, display, label, money, outcomeLabels } from "@/lib/format";
+import type { BrokerAnswerClaim, Outcome } from "@/lib/types";
 
-export function RevisionHistory({ id, revision, recordId, demo }: {
-  id: string; revision: number; recordId: string | null | undefined; demo: boolean;
+type HistoricalDecision = {
+  revision?: number;
+  quote_id: string;
+  decision: { outcome: Outcome };
+  worksheet: { premium_inr: number | null } | null;
+  issued_at?: string;
+};
+
+export function RevisionHistory({ id, revision, recordId, answers }: {
+  id: string; revision: number | null; recordId: string | null | undefined; answers: BrokerAnswerClaim[];
 }) {
-  const history = usePriorQuotes(id, revision, recordId, demo);
-  if (!revision) return null;
+  const hasHistory = revision != null && revision > 0;
+  const audit = useLiveAudit(id, hasHistory, recordId);
+  const history = useSWR(audit.data && recordId ? ["revision-history", recordId] : null, async () => {
+    const recordIds = audit.data!.chain.flatMap((entry) => {
+      if (entry.kind !== "record" || !entry.payload_json) return [];
+      const { record_id } = JSON.parse(entry.payload_json) as { record_id?: string };
+      return record_id ? [record_id] : [];
+    });
+    const current = recordIds.indexOf(recordId!);
+    if (current < 0) throw new Error("The current revision could not be found in the audit chain.");
+    return Promise.all(recordIds.slice(0, current).reverse().map(async (priorId) => {
+      const { record } = await apiJson<{ record: HistoricalDecision }>(recordPath(priorId));
+      return { ...record, id: priorId };
+    }));
+  }, { shouldRetryOnError: false });
+  const error = audit.error ?? history.error;
 
   return (
     <Card>
-      <CardHeader><CardTitle>Quote history</CardTitle></CardHeader>
-      <CardContent>
-        {history.error && <ErrorAlert error={history.error} title="Could not load earlier revisions" retry={() => void history.mutate()} />}
-        {history.isLoading && !history.data && <p role="status" className="text-sm text-muted-foreground">Loading earlier revisions</p>}
+      <CardHeader><CardTitle>Revision history</CardTitle></CardHeader>
+      <CardContent className="space-y-3">
+        <p className="text-sm text-muted-foreground">{revision == null ? "No issued revision recorded." : `Current issued revision ${revision}`}</p>
+        {error && <ErrorAlert error={error} title="Could not load earlier revisions" retry={() => void (audit.error ? audit.mutate() : history.mutate())} />}
+        {!error && (audit.isLoading || history.isLoading) && <p role="status" className="text-sm text-muted-foreground">Loading earlier revisions</p>}
         {history.data && <ul className="divide-y">
-          {history.data.map((quote) => <li key={quote.quote_id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                <span>Revision {quote.revision}</span><span className="text-muted-foreground">Superseded</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-                <span className="break-all font-mono text-xs">{quote.quote_id}</span><span>{outcomeLabels[quote.outcome]}</span>
-                {quote.premium_inr == null ? <span>Premium unavailable</span> : <><span className="tabular-nums">{money(quote.premium_inr)}</span><IllustrativeRate /></>}
-              </div>
-            </div>
-            {quote.letter && <Button variant="outline" asChild className="min-h-10">
-              <Link href={`${submissionPath(id)}/letter?revision=${quote.revision}`}>View revision {quote.revision} letter</Link>
-            </Button>}
-          </li>)}
+          {history.data.map((record) => {
+            const at = dateTime(record.issued_at);
+            const premium = record.worksheet?.premium_inr;
+            return <li key={record.id} className="space-y-1 py-3 first:pt-0 last:pb-0">
+              <p className="text-sm font-medium">{record.revision == null ? "Revision number not recorded" : `Revision ${record.revision}`} <span className="text-muted-foreground">· Superseded</span></p>
+              <p className="text-sm text-muted-foreground">{outcomeLabels[record.decision.outcome]} · {at ? `Issued ${at} IST` : "Issue time not reported"}</p>
+              <p className="wrap-anywhere font-mono text-xs text-muted-foreground">{record.quote_id}</p>
+              {premium != null && <p className="flex flex-wrap items-center gap-2 text-sm">Worksheet premium {money(premium)} <IllustrativeRate /></p>}
+            </li>;
+          })}
         </ul>}
-        {history.data?.length === 0 && <p className="text-sm text-muted-foreground">No superseded quotes available.</p>}
+        {revision != null && (!hasHistory || history.data?.length === 0) && <p className="text-sm text-muted-foreground">No superseded revisions recorded.</p>}
+        {!!answers.length && <div className="border-t pt-3">
+          <h3 className="text-sm font-semibold">Recorded broker answers</h3>
+          <ul className="divide-y">
+            {answers.map(({ claim_id, field, claimed, provenance }) => {
+              const at = dateTime(provenance.answered_at);
+              return <li key={claim_id} className="space-y-1 py-2 text-sm">
+                <p className="wrap-anywhere font-medium">{label(field)} · {display(claimed)}</p>
+                <p className="text-xs text-muted-foreground">Broker answer · {at ? `${at} IST` : "Time not reported"} · Revision {provenance.revision}</p>
+                {provenance.note && <p className="wrap-anywhere text-muted-foreground">{copyText(provenance.note)}</p>}
+              </li>;
+            })}
+          </ul>
+        </div>}
       </CardContent>
     </Card>
   );

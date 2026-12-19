@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { useLiveAudit, useLiveRecord } from "@/app/s/live-run";
+import { postJson } from "@/lib/api";
 import { CircleCheck, CircleX, Download, ShieldCheck } from "lucide-react";
 import { EmptyPanel, ErrorAlert, LoadingIcon, LoadingPanel } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useAudit, useRecord, verifyRecord } from "@/lib/data";
 import type { AuditExport, RecordVerification, SignedRecord } from "@/lib/types";
 
 export function VerificationBadge({ valid, validLabel = "Verified", invalidLabel = "Invalid" }: {
@@ -23,17 +25,17 @@ export function RecordToken({ value }: { value: string }) {
   </code>;
 }
 
-export function RecordPanel({ id, recordId, demo, ended }: {
-  id: string; recordId: string | null | undefined; demo: boolean; ended: boolean;
+export function RecordPanel({ id, recordId, watchEventId, ended }: {
+  id: string; recordId: string | null | undefined; watchEventId?: string; ended: boolean;
 }) {
-  const record = useRecord(recordId, demo);
-  const audit = useAudit(id, Boolean(recordId) || (ended && !demo), demo);
+  const record = useLiveRecord(recordId);
+  const audit = useLiveAudit(id, Boolean(recordId) || ended, recordId, watchEventId);
 
   return (
     <div className="flex flex-col gap-4">
       {recordId ? <>
         {record.error && <ErrorAlert error={record.error} title="Could not load the signed record" retry={() => void record.mutate()} />}
-        {record.data ? <SignedRecordCard key={record.data.sha256} record={record.data} demo={demo} /> : !record.error && <LoadingPanel label="Loading signed record" />}
+        {record.data ? <SignedRecordCard key={record.data.sha256} record={record.data} /> : !record.error && <LoadingPanel label="Loading signed record" />}
       </> : <div className="surface"><EmptyPanel title="No signed record available" detail={ended ? "This run has no signed record." : "The record appears here after issuance."} /></div>}
       {audit.error && <ErrorAlert error={audit.error} title="Could not load the audit chain" retry={() => void audit.mutate()} />}
       {audit.data ? <AuditCard id={id} audit={audit.data} /> : audit.isLoading && <LoadingPanel label="Loading audit chain" />}
@@ -41,7 +43,7 @@ export function RecordPanel({ id, recordId, demo, ended }: {
   );
 }
 
-function SignedRecordCard({ record, demo }: { record: SignedRecord; demo: boolean }) {
+function SignedRecordCard({ record }: { record: SignedRecord }) {
   const [result, setResult] = useState<RecordVerification | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [working, setWorking] = useState(false);
@@ -51,8 +53,9 @@ function SignedRecordCard({ record, demo }: { record: SignedRecord; demo: boolea
     setResult(null);
     setError(null);
     try {
-      const answer = await verifyRecord(record.record_json, record.signature_b64, demo);
-      setResult(answer.data);
+      setResult(await postJson<RecordVerification>("/api/records/verify", {
+        record_json: record.record_json, signature_b64: record.signature_b64,
+      }));
     } catch (failure) {
       setError(failure);
     } finally {
@@ -64,7 +67,10 @@ function SignedRecordCard({ record, demo }: { record: SignedRecord; demo: boolea
     <Card>
       <CardHeader className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0"><CardTitle>Signed decision record</CardTitle><p className="mt-1 break-all font-mono text-xs text-muted-foreground">{record.record_id}</p></div>
-        <Button size="lg" variant="outline" onClick={() => void verify()} disabled={working}>{working ? <LoadingIcon /> : <ShieldCheck aria-hidden="true" />}{working ? "Verifying" : "Verify signature"}</Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="lg" variant="outline" onClick={() => void verify()} disabled={working}>{working ? <LoadingIcon /> : <ShieldCheck aria-hidden="true" />}{working ? "Verifying" : "Verify signature"}</Button>
+          <Link className="text-link inline-flex min-h-10 items-center px-2 text-sm" href="/verify">Open record verifier</Link>
+        </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {error != null && <ErrorAlert error={error} title="Could not verify the signature" />}
@@ -108,7 +114,7 @@ function AuditCard({ id, audit }: { id: string; audit: AuditExport }) {
         <span className="text-sm text-muted-foreground">{audit.chain.length} {audit.chain.length === 1 ? "entry" : "entries"}</span>
         <VerificationBadge valid={verified} invalidLabel="Failed" />
       </div>
-      <Button size="lg" variant="outline" onClick={download}><Download aria-hidden="true" />Download JSON</Button>
+      <Button size="lg" variant="outline" onClick={download}><Download aria-hidden="true" />Download audit JSON</Button>
     </CardHeader>
   </Card>;
 }

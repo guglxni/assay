@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { testWatchDelivery } from "@/lib/data";
+import { apiPath, postJson } from "@/lib/api";
 import { copyText, dateTime, display, label, money, shortFact, sourceLine } from "@/lib/format";
 import type { WatchEvent, WatchResult, WatchSuggestion } from "@/lib/types";
 
@@ -44,13 +44,13 @@ function EventSummary({ event }: { event: WatchEvent }) {
   return <>
     <p className="text-sm font-medium">{label(event.field)} · {shortFact(event.fact_id)} · {display(observation.value)} · Revision {event.revision}</p>
     <p className="text-xs text-muted-foreground">
-      Watcher test{at && `, fetched ${at} IST`}{observation.support_quote && ` · ${copyText(observation.support_quote)}`}
+      Watcher test{at ? `, fetched ${at} IST` : ", fetch time not reported"}{observation.support_quote && ` · ${copyText(observation.support_quote)}`}
     </p>
   </>;
 }
 
-export function WatcherPanel({ id, demo, canDeliver, events, refresh }: {
-  id: string; demo: boolean; canDeliver: boolean; events: WatchEvent[]; refresh: () => Promise<unknown>;
+export function WatcherPanel({ id, canDeliver, events, refresh }: {
+  id: string; canDeliver: boolean; events: WatchEvent[]; refresh: () => Promise<unknown>;
 }) {
   const formId = useId();
   const [submitting, setSubmitting] = useState(false);
@@ -74,7 +74,7 @@ export function WatcherPanel({ id, demo, canDeliver, events, refresh }: {
     setSubmitting(true);
     setError(null);
     try {
-      setResponse(await testWatchDelivery(id, { field: "headcount", new_value: Number(count), source_note: sourceNote }, demo));
+      setResponse(await postJson<WatchResult>(`${apiPath(id)}/watch/test`, { field: "headcount", new_value: Number(count), source_note: sourceNote }));
     } catch (failure) {
       setError(failure);
       return;
@@ -95,12 +95,12 @@ export function WatcherPanel({ id, demo, canDeliver, events, refresh }: {
           <div className="grid gap-3 sm:grid-cols-2">
             <Field className="gap-1.5">
               <FieldLabel htmlFor={`${formId}-headcount`}>Simulated headcount</FieldLabel>
-              <Input id={`${formId}-headcount`} name="headcount" defaultValue="180" required inputMode="numeric"
+              <Input id={`${formId}-headcount`} name="headcount" required inputMode="numeric"
                 maxLength={16} autoComplete="off" disabled={submitting} className="min-h-10" />
             </Field>
             <Field className="gap-1.5">
               <FieldLabel htmlFor={`${formId}-source`}>Source note</FieldLabel>
-              <Input id={`${formId}-source`} name="source_note" defaultValue="watcher test" required
+              <Input id={`${formId}-source`} name="source_note" required
                 maxLength={1000} autoComplete="off" disabled={submitting} className="min-h-10" />
             </Field>
           </div>
