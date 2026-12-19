@@ -26,6 +26,9 @@ class Settings:
     llm_api_key: str = field(default_factory=lambda: _env("LLM_API_KEY"))
     searxng_url: str = field(default_factory=lambda: _env("SEARXNG_URL"))
     db_path: str = field(default_factory=lambda: _env("ASSAY_DB_PATH", str(API_DIR / "assay.db")))
+    sanctions_cache_dir: Path = field(
+        default_factory=lambda: Path(_env("ASSAY_SANCTIONS_CACHE_DIR", str(API_DIR / "data" / "sanctions"))).expanduser()
+    )
     signing_key_path: str = field(
         default_factory=lambda: os.path.expanduser(_env("ASSAY_SIGNING_KEY_PATH", "~/.assay/ed25519.key"))
     )

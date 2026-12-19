@@ -6,12 +6,17 @@ sources behind it. The LLM never takes part in this step.
 
 from __future__ import annotations
 
+import asyncio
+import json
+
 from .. import rules
+from ..adapters import crustdata, sanctions
 from ..math.claimscore import scores
 from ..math.pricing import industry_key, one_question
 from ..orchestrator import StepContext, step
 from .common import evidence, facts_with_evidence, reviewed_intake
 from .price import fact_inputs, sum_insured
+from .verify import _get
 
 MATERIAL_FIELDS = {"headcount", "office", "office_count", "industry"}
 
@@ -58,6 +63,67 @@ def decide_rules(facts: list[dict], resolved: bool, intake: dict, worksheet: dic
     return fired
 
 
+def _decision_makers(ctx: StepContext, company_id: int) -> list[str]:
+    # Verify already fetched this enrichment. Screening must not spend more credits.
+    if ctx.output("verify").get("crustdata_error"):
+        return []
+    key = crustdata._cache_key("/company/enrich", {"crustdata_company_ids": [company_id],
+                                                  "fields": crustdata.ENRICH_FIELDS})
+    cached = ctx.conn.execute("SELECT response_json FROM cache WHERE key=?", (key,)).fetchone()
+    if not cached:
+        return []
+    try:
+        groups = crustdata.parse_matches(json.loads(cached["response_json"]))
+    except (crustdata.CrustdataError, json.JSONDecodeError):
+        return []
+    if not groups or not groups[0].matches:
+        return []
+    company = groups[0].matches[0].company_data
+    names: dict[str, str] = {}
+    for group in ("decision_makers", "founders", "cxos"):
+        people = _get(company, f"people.{group}")
+        if not isinstance(people, list):
+            continue
+        for person in people:
+            name = _get(person, "basic_profile.name")
+            if isinstance(name, str) and (name := name.strip()):
+                names.setdefault(name.casefold(), name)
+                if len(names) == 5:
+                    return list(names.values())
+    return list(names.values())
+
+
+async def _sanctions_rules(ctx: StepContext, company_id: int | None, definitions: dict) -> list[dict]:
+    company = ctx.conn.execute("SELECT name FROM companies WHERE crustdata_company_id=?", (company_id,)).fetchone()
+    company_names = [company["name"]] if company and company["name"] else []
+    if crustdata.transport_override.get() is not None:
+        screened = sanctions.Screening(note="Sanctions screening skipped in the chaos sandbox.")
+    else:
+        screened = await asyncio.to_thread(sanctions.screen, company_names, "company")
+    hits = list(screened)
+    if screened.version:
+        detail = f"Screened against: OpenSanctions {sanctions.DATASET}, {screened.version}."
+        people = _decision_makers(ctx, company_id)
+        if people:
+            person_screen = await asyncio.to_thread(sanctions.screen, people, "person")
+            hits.extend(person_screen)
+            if person_screen.note:
+                detail += f" Decision makers: {person_screen.note}"
+            elif person_screen.version != screened.version:
+                detail += f" Decision makers screened against: OpenSanctions {sanctions.DATASET}, {person_screen.version}."
+        else:
+            detail += " No Crustdata decision-maker names were available."
+    else:
+        detail = screened.note
+
+    note_id = "N-SANC-01"
+    fired = [{"rule_id": note_id, **definitions[note_id], "detail": f"{detail} {sanctions.LICENSE_NOTE}", "facts": []}]
+    if hits:
+        refer_id = "R-SANC-01"
+        fired.append({"rule_id": refer_id, **definitions[refer_id], "detail": None, "facts": [], "evidence": hits})
+    return fired
+
+
 @step("decide")
 async def decide(ctx: StepContext) -> dict:
     g, r = rules.guidelines(), rules.rates()
@@ -67,6 +133,7 @@ async def decide(ctx: StepContext) -> dict:
     resolved = bool(resolve_out.get("company_id"))
     ws = price_out.get("worksheet")
     fired = decide_rules(facts, resolved, intake, ws, g)
+    fired.extend(await _sanctions_rules(ctx, resolve_out.get("company_id"), g["rules"]))
     outcomes = {f["outcome"] for f in fired}
     outcome = "decline" if "decline" in outcomes else "refer" if "refer" in outcomes else "quote"
     if outcome == "quote":

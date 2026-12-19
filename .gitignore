@@ -23,6 +23,7 @@ npm-debug.log*
 *.db-journal
 *.sqlite
 data/uploads/
+/api/data/sanctions/
 # OS / editors
 .DS_Store
 .idea/
