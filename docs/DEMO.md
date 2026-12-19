@@ -17,6 +17,14 @@ If something breaks live: say what should have happened, then show the next step
 
 Open the Record tab: point at the guideline rule IDs that fired with their sources, the provider, model and prompt version on each LLM judgment, and "Audit chain verified". Say: "Rates never use prohibited factors; our tests check it."
 
+## MCP demo
+
+Register `http://localhost:8000/mcp` in Claude Code. Use the server default model or configure the two BYOK headers in the client. [MCP setup steps](../README.md#connect-an-mcp-client)
+
+1. Call `verify_company_claims` for Dexters Logistics, domain `dexters.co.in`, with the broker's 120 employees and the Pune and Mumbai offices. Show a fact's state, source and fetch time.
+2. Pass the returned `submission_id` to `get_quote`. Show the decision and quote ID and label any premium as illustrative. Repeat the verification with the same inputs and show that the submission and quote IDs match.
+3. Pass that ID to `audit_export`. Show the signed record and the separate results for the signature and hash chain.
+
 ## Video plan (4:30 to 4:50)
 
 - Screen record at 1080p with system audio off and a voice-over, or narrate live.

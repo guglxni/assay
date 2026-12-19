@@ -5,6 +5,7 @@ The ContextCon Build rules allow open source libraries if you disclose what you 
 | Library or resource | Link | License | What we used it for |
 | --- | --- | --- | --- |
 | FastAPI | https://github.com/fastapi/fastapi | MIT | API and middleware |
+| MCP Python SDK | https://github.com/modelcontextprotocol/python-sdk | MIT | FastMCP Streamable HTTP server and local test client |
 | Next.js | https://github.com/vercel/next.js | MIT | Frontend |
 | shadcn/ui | https://github.com/shadcn-ui/ui | MIT | UI components |
 | docling | https://github.com/docling-project/docling | MIT | Parsing PDFs, spreadsheets and emails |

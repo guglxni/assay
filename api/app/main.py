@@ -19,6 +19,7 @@ from . import ledger, llmconfig, orchestrator, rules, secrets
 from .config import settings
 from .math.confidence import confidence
 from .math.states import Obs
+from .mcp_server import MCPMount, mcp_lifespan
 from .pipeline.common import active_claims, facts_with_evidence
 from .pipeline.compare import WatchSuggestion, claim_observations, observation_state, watch_suggestion
 from .pipeline.intake import MATERIALITY, NUMERIC, SINGLE, FieldName, normalise_value
@@ -85,13 +86,17 @@ async def lifespan(app: FastAPI):
         from .adapters import sanctions
 
         prefetch = asyncio.create_task(asyncio.to_thread(sanctions.screen, ["assay warm-up"], "company"))
-    yield
-    if prefetch and not prefetch.done():
-        prefetch.cancel()
-    await orchestrator.worker.stop()
+    try:
+        async with mcp_lifespan(app):
+            yield
+    finally:
+        if prefetch and not prefetch.done():
+            prefetch.cancel()
+        await orchestrator.worker.stop()
 
 
 app = FastAPI(title="Assay", version="0.1.0", lifespan=lifespan)
+app.add_route("/mcp", MCPMount(), include_in_schema=False)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,

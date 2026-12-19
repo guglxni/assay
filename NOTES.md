@@ -127,3 +127,12 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 - The local decline response carried a company resolution with null names. Kept its merge log accessible and showed the unresolved state instead of trying to format a missing name.
 - The final taste review reported no findings across the run, letter, verify and failure-test views at five widths. Browser captures at 1440 and 390 pixels use named demo fixtures.
 | 16:05 | Landing revamp: dark hero with flickering grid and border beam, animated beam pipeline, spotlight bento of eight features, number tickers, stack marquee, MCP terminal, dark footer. The old global h2/h3 rules squeezed the new headings to 19ch; scoped them to non-showcase sections. Worked. |
+
+- For #62, used the FastMCP v1 Streamable HTTP app and its session manager in the FastAPI lifespan. The official SDK client discovered all three tools in process.
+- For #62, sent typed company claims through pasted-text intake. Presidio redacted the first test's company name. The proposer company label uses the existing business-name handling and retains contact and identifier redaction.
+- For #62, the shared virtual environment had no pip command. Bootstrapped it with `ensurepip` and installed the official MCP SDK into the requested environment.
+- For #62, the first ASGI test run reused the process worker queue across pytest event loops. A fresh worker in each test lifespan allowed the concurrent replay and rejected-key checks to pass.
+- For #62, the credit-exhaustion mock confirmed the pipeline retains an office count as a claim. The MCP response includes those claims alongside the compared facts.
+- For #62, ran the official MCP client against Uvicorn on loopback with mocked providers. All three tools responded, a name-only run referred, and a repeated priced run reused its quote ID and verified its signed record and hash chain.
+- For #62, used the installed CPU PyTorch 2.8 build for the shared macOS test environment. Ruff and the offline suite passed, including the scanned sample replay.
+- For #62, the linked worktree rejected FETCH_HEAD writes. A writable clone isolated the NOTES.md conflict. The rebased remote branch preserved both sets of notes and the MCP code.
