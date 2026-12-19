@@ -14,6 +14,9 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 | 13:30 | Crustdata and Codex MCP servers | Not visible | Neither appears in this Claude Code session's MCP list. Codex used through `codex exec` in worktree ../assay-web instead. Crustdata fixtures stay mocked until a key is in .env |
 | 13:45 | Chaos runner shared by pytest and POST /api/chaos/run, isolated per case with context variables (own DB, faults, fixture Crustdata transport, fake LLM) | Yes | 11 of 11 cases green; the live worker is never affected and no credits are spent |
 | 13:50 | MATH.md 7 score for a submission with no domain | Changed | Max possible was 0.7 so name-only applicants could never resolve; with no domain claimed the domain term is unknown, so the score is renormalised over name and location |
+| 14:00 | GLEIF API probed live | Doc mismatch | entity.legalName is an object {name, language}; city under entity.legalAddress.city. filter[fulltext] used for search. Adapter follows the live shape |
+| 14:00 | Company-site check with httpx plus HTML-to-text instead of crawl4ai | Yes | crawl4ai needs Playwright browsers (large install, flaky on Azure); plain fetch of home, about, contact and careers pages covers offices, founding year and team size with a quoted sentence. crawl4ai stays in REUSED.md as not used |
+| 14:00 | SAFE judge keeps only quotes found verbatim in fetched text; one deterministic query per claim | Yes | Saves Crustdata web search credits (1 per query) |
 | | | | |
 
 ## Approaches considered
