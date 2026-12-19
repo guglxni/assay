@@ -8,6 +8,10 @@ The handbook asks teams to keep notes of what they try and what works; the submi
 | 12:50 | Switched the LLM from the Anthropic SDK to LiteLLM with bring-your-own-key | Decided | Any provider works; the user's key stays in the browser and is sent per request; server default only for our demo |
 | 13:05 | Ledger-first step runner: writes, output and done flag in one transaction; crash leaves the step running | Yes | Kill-mid-verify test resumes at verify with attempt 2 |
 | 13:10 | Read the live Crustdata docs before the adapter | Doc mismatch | Identify costs 0.2 credits per matched identifier (handbook said free) and is rate-limited to 5 to 30 req/min. Identify and Enrich return a top-level array of {matched_on, match_type, matches[{confidence_score, company_data}]}; offices are locations.all_office_addresses, founding year basic_info.year_founded. Adapter follows the live docs |
+| 13:20 | Full pipeline intake to issue with a fake LLM and mocked Crustdata | Yes | Pune fixture: headcount 120 vs 142 verified, Nagpur office unverifiable, premium equals the MATH.md worked example (Rs 10,66,500) |
+| 13:25 | Presidio PERSON redaction with en_core_web_sm | No | It redacted an Indian city name, which became a fake office claim. Turned PERSON off for free text; census sheets are aggregated instead; claims built from redaction tokens are dropped |
+| 13:25 | Presidio Indian recognizers | Partly | IN_PAN, IN_AADHAAR etc. are not loaded by default; registered them explicitly |
+| 13:30 | Crustdata and Codex MCP servers | Not visible | Neither appears in this Claude Code session's MCP list. Codex used through `codex exec` in worktree ../assay-web instead. Crustdata fixtures stay mocked until a key is in .env |
 | | | | |
 
 ## Approaches considered

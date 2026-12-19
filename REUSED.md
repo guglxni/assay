@@ -20,6 +20,13 @@ The ContextCon Build rules allow open source libraries if you disclose what you 
 | Ruff | https://github.com/astral-sh/ruff | MIT | Lint in CI |
 | python-dotenv | https://github.com/theskumar/python-dotenv | BSD-3-Clause | Loading .env |
 | Pydantic | https://github.com/pydantic/pydantic | MIT | Schemas and validation |
+| Microsoft Presidio (analyzer, anonymizer) | https://github.com/microsoft/presidio | MIT | PII redaction at intake |
+| spaCy and en_core_web_sm | https://github.com/explosion/spaCy | MIT | NLP engine for Presidio |
+| pypdf | https://github.com/py-pdf/pypdf | BSD-3-Clause | PDF text layer when docling is not installed |
+| openpyxl | https://foss.heptapod.net/openpyxl/openpyxl | MIT | Reading .xlsx location sheets |
+| PyYAML | https://github.com/yaml/pyyaml | MIT | guidelines.yaml and rates.yaml |
+| ReportLab (dev, sample generation only) | https://www.reportlab.com/opensource/ | BSD-3-Clause | Making the synthetic proposal PDFs |
+| Pillow (dev, sample generation only) | https://github.com/python-pillow/Pillow | MIT-CMU (HPND) | The scanned-looking image PDF |
 | x402 (if used) | https://github.com/coinbase/x402 | see repo | Testnet premium payment |
 
 ## Written before 11:00 AM

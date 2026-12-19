@@ -8,6 +8,14 @@
 - `test_intake.py`: the three samples give the expected claims and the contradiction flag.
 - `test_llm.py`: BYOK header wins over the server default; schema mode vs JSON mode with one repair retry; the key is redacted from exceptions and absent from the database after a run.
 
+## Compliance tests (api/tests/test_compliance.py, test_pipeline.py)
+
+- Prohibited factors: pricing raises on gender, health_condition and any listed factor.
+- Rule provenance: every decision record lists fired rule IDs with facts and sources.
+- Audit export: verifies, then fails after one ledger entry is edited.
+- PII: census rows are aggregated; emails, phones and PAN are redacted; the BYOK key never appears in the database dump.
+- LLM provenance: every record lists provider, model and prompt version per judgment.
+
 ## The failure cases (api/tests/chaos/), shown live on /chaos
 
 The chaos suite never makes real calls: Crustdata is mocked with respx and LiteLLM is mocked at `app/adapters/llm.py`. CI runs it on every PR.
